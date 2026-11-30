@@ -237,3 +237,24 @@ rules:
         example a handled or not-handled status, a "nothing selected" marker, a presence flag, or a
         position in a message whose meaning is fixed by convention, and the reader must know the
         convention to understand the line.
+
+  - flags: Added code checks at run time whether an operation supports a kind of value, where a trait implemented only for the supported kinds would let the compiler enforce it.
+    good:
+      - >-
+        Each operation that only some kinds of value support is a trait, or a method on a type,
+        that exists only for those kinds, so passing an unsupported kind fails to compile. Input
+        from outside the program, such as command-line flags, is turned into that typed choice
+        once, at the edge, where an argument parser can reject the combination. Or every kind
+        supports every operation the added code adds.
+      - >-
+        The combination depends on data only known at run time, such as a file's contents, and
+        is reported through Result where it is found.
+    bad:
+      - >-
+        Added code matches on a mode, flag or enum variant together with a kind of value and
+        returns an error such as "X supports only Y", an empty collection, a no-op or a skipped
+        item for the kinds the operation does not cover. Examples are a match arm that returns
+        Vec::new() for one variant, an if on a mode bool that bails for one language or format,
+        or a dispatch on an enum that names which variants an output mode handles. A new variant
+        then compiles and is silently dropped or rejected at run time, when the code could have
+        said in the types which kinds each operation covers.
