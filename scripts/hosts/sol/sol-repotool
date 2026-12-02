@@ -1,5 +1,5 @@
 #!/bin/sh
-exec aur-custom-repo \
+exec bertbox aur-custom-repo \
     --name sol \
     --directory /var/cache/pacman/sol \
     --remote 'nullsum.net:~/srv/http/repo/arch/x86_64' \
