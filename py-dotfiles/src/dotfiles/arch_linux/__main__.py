@@ -39,6 +39,7 @@ if HOSTNAME in ("sol", "mars", "phobos"):
             "bind",  # dig
             "busybox",
             "cabextract",
+            "cargo-outdated",
             "cdemu-client",
             "clang",  # for clang-format
             "claude-code",
