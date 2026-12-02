@@ -1,7 +1,7 @@
 description: >-
   Prose standards for documents. Not calibrated.
 when:
-  - matches: ["*", "!*.lock"]
+  - matches: ["!*.lock"]
 error_threshold: 0.75
 rules:
   - flags: An added comment only repeats, defends or narrates what the code beside it already shows.
