@@ -114,7 +114,6 @@ if HOSTNAME in ("sol", "mars", "phobos"):
             "speedtest-go",
             "sshfs",
             "sshuttle",
-            "stress-ng",
             "stylua",
             "svgo",
             "syncthing",
