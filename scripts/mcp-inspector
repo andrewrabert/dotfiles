@@ -1,3 +1,0 @@
-#!/bin/sh
-export NODE_OPTIONS="--dns-result-order=ipv4first"
-exec npx @modelcontextprotocol/inspector "$@"
