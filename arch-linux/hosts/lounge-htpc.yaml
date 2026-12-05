@@ -1,0 +1,23 @@
+# lounge-htpc: living-room PC driven by a remote.
+
+roles:
+  - gui
+efi_shell: true
+
+packages:
+  - linux
+  - linux-headers
+  - linux-lts
+  - linux-lts-headers
+
+services:
+  - smb.service
+
+groups:
+  lounge-htpc:
+    - audio
+    - games
+    - nopasswdlogin
+    - video
+    - wheel
+    # - realtime

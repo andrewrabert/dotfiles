@@ -1,0 +1,21 @@
+# phobos: desktop.
+
+roles:
+  - cli
+  - gui
+  - workstation
+efi_shell: true
+
+packages:
+  - fastflowlm
+  - fprintd
+  - lemonade-server
+  - linux-lts
+  - linux-lts-headers
+
+services:
+  - smb.service
+
+flatpak_permissions:
+  org.fooyin.fooyin:
+    - "~/Audio/Library/:ro"

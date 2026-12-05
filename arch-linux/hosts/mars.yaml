@@ -1,0 +1,17 @@
+# mars: desktop.
+
+roles:
+  - cli
+  - gui
+  - workstation
+efi_shell: true
+
+packages:
+  - digikam
+  - linux
+  - linux-headers
+
+flatpak_permissions:
+  # /storage is NFS, so the portal path for this changes between reboots.
+  org.fooyin.fooyin:
+    - /storage/Audio/Library

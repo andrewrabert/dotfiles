@@ -1,8 +1,5 @@
-#!/usr/bin/env sh
-APP_ID='dotfiles.andrewrabert.tmux-scratchpad'
-
-exec kwinctrl \
-    --toggle \
-    --center=initial \
-    --filter "${APP_ID}" \
-    -- ghostty --title=tmux --class="${APP_ID}" -e zsh -ic 'tmux-attach --prompt'
+#!/usr/bin/kwinctrl --script
+toggle = true
+center = "initial"
+filter = "dotfiles.andrewrabert.tmux-scratchpad"
+command = ["ghostty", "--title=tmux", "--class=dotfiles.andrewrabert.tmux-scratchpad", "-e", "zsh", "-ic", "tmux-attach --prompt"]

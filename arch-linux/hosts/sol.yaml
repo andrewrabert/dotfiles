@@ -1,0 +1,14 @@
+# sol: server.
+
+roles:
+  - cli
+efi_shell: true
+
+iptables: iptables-nft
+
+packages:
+  - linux-lts
+  - linux-lts-headers
+
+services:
+  - smb.service

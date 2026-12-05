@@ -1,6 +1,5 @@
-#!/usr/bin/env sh
-exec kwinctrl \
-    --filter-focused \
-    --center \
-    --scale-factor 0.8 \
-    --max-aspect 1.6 
+#!/usr/bin/kwinctrl --script
+filter-focused = true
+center = "always"
+scale-factor = 0.8
+max-aspect = 1.6

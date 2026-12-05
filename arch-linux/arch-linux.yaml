@@ -1,0 +1,491 @@
+# What I want from Arch Linux, separate from how it gets applied.
+# Applies only where pacman is installed.
+# Per-host additions live in hosts/<host>.yaml; a host without a file gets only what is here.
+
+# 10-arch-linux: keep the system up to date.
+update:
+  pacman_config: pacman              # ~/.config/pacman links here
+  trusted_keys:
+    - {id: 952DF315E396E06A, file: /etc/pacman.d/ar.asc}   # added and locally signed
+  aur_helper: yay                    # built from the AUR if missing
+  aur_updates: on_request            # listed every run; applied only with --aur (yay -Sua --devel)
+  refresh_file_database: true        # pkgfile --update
+  package_cache:
+    keep: 3
+    min_age: 30 days
+  config_leftovers:                  # .pacnew / .pacsave under /etc
+    delete:
+      - /etc/pacman.d/mirrorlist.pacnew
+    report: true
+
+# 99-arch-linux: make the system match what is declared here and in hosts/.
+
+packages:                            # installed and marked explicit
+  - logrotate
+
+iptables: iptables                   # which iptables variant to install
+
+# Sets of packages and settings that hosts opt into with `roles:`.
+roles:
+  cli:
+    - 7zip
+    - aria2
+    - aweber-cli
+    - base
+    - base-devel
+    - bat
+    - bind   # dig
+    - busybox
+    - cabextract
+    - cargo-outdated
+    - cdemu-client
+    - clang   # clang-format
+    - claude-code
+    - crun
+    - cuetools
+    - curlie
+    - dash
+    - devtools
+    - dolphin-emu-tool
+    - dosfstools
+    - e2fsprogs
+    - efibootmgr
+    - efivar
+    - epub-tools-bin
+    - exfatprogs
+    - fd
+    - ffmpeg
+    - fzf
+    - gifsicle
+    - git
+    - git-lfs
+    - github-cli
+    - guestfs-tools
+    - hdparm
+    - htop
+    - hyperfine
+    - iftop
+    - imagemagick
+    - inetutils   # hostname command
+    - innoextract
+    - iperf3
+    - iw
+    - jpegoptim
+    - jq
+    - just
+    - less
+    - libva-utils   # vainfo command
+    - libvips
+    - mac
+    - man-db
+    - mediainfo
+    - moreutils
+    - mp3val
+    - mpv
+    - neovim
+    - nfs-utils
+    - nmap
+    - nsz
+    - ntfs-3g
+    - openbsd-netcat
+    - openssh
+    - opus-tools
+    - oxipng
+    - pacman-contrib
+    - pbzip2
+    - perl-image-exiftool
+    - pi
+    - pigz
+    - pixz
+    - pkgfile
+    - prek
+    - prettier
+    - pwgen
+    - pyalpm
+    - python
+    - rclone
+    - reflector
+    - ripgrep
+    - rsync
+    - ruff
+    - rustup
+    - speedtest-go
+    - sshfs
+    - sshuttle
+    - stylua
+    - svgo
+    - syncthing
+    - tcpdump
+    - time
+    - tmux
+    - tokei
+    - traceroute
+    - transmission-cli
+    - tree-sitter-cli   # for neovim plugins
+    - ty
+    - typescript-language-server
+    - unace
+    - unrar
+    - unshield
+    - unzip
+    - usbutils
+    - uv
+    - vorbis-tools
+    - which
+    - wl-clipboard
+    - xsel
+    - yazi
+    - yt-dlp
+    - zip
+    - zola
+    - zsh
+
+  gui:
+    - firefox
+    - gamescope
+    - gwenview
+    - jellium-desktop-git
+    - kwalletmanager
+    - noto-fonts
+    - plymouth
+    - plymouth-kcm
+    - steam
+    - ttf-hack
+
+  workstation:
+    packages:
+      - 86box
+      - amd-ucode
+      - android-tools
+      - ark
+      - audacity
+      - avidemux-qt
+      - chromium
+      - discimagecreator
+      - discover
+      - docker
+      - docker-compose
+      - dolphin
+      - dosbox-staging
+      - dvd+rw-tools
+      - evtest
+      - flatpak-builder
+      - flatpak-kcm
+      - ghidra
+      - ghostty
+      - gifski
+      - gimp
+      - google-chrome
+      - gparted
+      - inkscape
+      - kcolorchooser
+      - kdeconnect
+      - kid3
+      - krdc
+      - krfb
+      - kubectl
+      - kwinctrl
+      - litra
+      - lsdvd
+      - makemkv
+      - meson
+      - mkvalidator
+      - mkvtoolnix-gui
+      - mpv-mpris
+      - nvme-cli
+      - obs-studio
+      - okular
+      - ollama-vulkan
+      - plasma-keyboard
+      - plasma-login-manager
+      - plasma6-runners-emojirunner
+      - plasma6-runners-markdown-bookmarks-git
+      - podman
+      - powertop
+      - print-manager
+      - radeontop
+      - rawtherapee
+      - realtime-privileges
+      - rife-ncnn-vulkan-bin
+      - rocm-hip-sdk
+      - rocm-opencl-runtime
+      - rz-ghidra
+      - spectacle
+      - thunderbird
+      - typst
+      - udiskie
+      - upx
+      - virt-manager
+      - vlc
+      - vulkan-radeon   # amdgpu
+      - vulkan-virtio
+      - wine
+      - wireshark-qt
+      - xboxdrv
+      - yay
+    package_dependencies:
+      docker:
+        - btrfs-progs
+        - docker-buildx
+        - pigz
+      podman:
+        - apparmor
+        - btrfs-progs
+        - fuse-overlayfs
+        - podman-compose
+        - slirp4netns
+    flatpaks:
+      flathub:
+        - com.bitwarden.desktop
+        - com.bitwig.BitwigStudio
+        - com.valvesoftware.Steam.CompatibilityTool.Proton-GE
+        - im.riot.Riot
+        - md.obsidian.Obsidian
+        - org.equeim.Tremotesf
+        - org.fooyin.fooyin
+        - org.prismlauncher.PrismLauncher
+        - org.signal.Signal
+    services:
+      - avahi-daemon.service
+      - cups.service
+      - plasmalogin.service
+    groups:
+      ar:
+        - audio
+        - cdemu
+        - docker
+        - games   # lets Proton set niceness
+        - libvirt
+        - libvirt-qemu
+        - realtime
+        - storage
+        - video
+        - wheel
+    resolver: systemd-resolved       # /etc/resolv.conf -> /run/systemd/resolve/stub-resolv.conf
+
+# When a package is installed, make sure these are too (installed as dependencies).
+package_dependencies:
+  86box:
+    - 86box-roms
+  android-tools:
+    - android-udev
+  ark:
+    - 7zip
+    - arj
+    - lrzip
+    - lzop
+    - unarchiver
+    - unrar
+  asusctl:
+    - supergfxctl
+  breeze:
+    - breeze-gtk
+  cdemu-daemon:
+    packages:
+      - pulse-native-provider
+    requires_vhba: true
+  cmake:
+    - ninja
+  devtools:
+    - bat
+    - btrfs-progs
+    - nvchecker
+  digikam:
+    - hugin
+    - qt6-imageformats
+  dolphin:
+    - ffmpegthumbs
+    - kde-cli-tools
+    - kdegraphics-thumbnailers
+    - kio-admin
+    - konsole
+    - purpose
+  foot:
+    - foot-terminfo
+  gimp:
+    - alsa-lib
+    - cfitsio
+    - ghostscript
+    - gjs
+    - gutenprint
+    - gvfs
+  gparted:
+    - btrfs-progs
+    - dosfstools
+    - exfatprogs
+    - f2fs-tools
+    - gpart
+    - mtools
+    - ntfs-3g
+    - polkit
+    - udftools
+    - xfsprogs
+    - xorg-xhost
+  gwenview:
+    - kimageformats
+    - qt6-imageformats
+  kcrash:
+    - drkonqi
+  krita:
+    - kimageformats
+    - krita-plugin-gmic
+    - kseexpr
+    - libheif
+    - libjxl
+    - libmypaint
+    - poppler-qt6
+    - python-pyqt6
+  libvips:
+    - imagemagick
+    - libheif
+    - libjxl
+    - openslide
+    - poppler-glib
+    - python
+  libvirt:
+    - dmidecode
+    - dnsmasq
+    - gettext
+    - iptables
+    - lvm2
+    - qemu-desktop
+    - swtpm
+  lutris:
+    - fluidsynth
+    - gamemode
+    - gvfs
+    - innoextract
+    - lib32-gamemode
+    - lib32-vkd3d
+    - lib32-vulkan-icd-loader
+    - python-protobuf
+    - vkd3d
+    - vulkan-icd-loader
+    - vulkan-tools
+    - wine
+    - xorg-xgamma
+  neovim:
+    - wl-clipboard
+  networkmanager:
+    - bluez
+    - dhcpcd
+    - dnsmasq
+    - iptables
+    - iwd
+    - nftables
+    - systemd-resolvconf
+  noto-fonts:
+    - noto-fonts-cjk
+    - noto-fonts-emoji
+    - noto-fonts-extra
+  okular:
+    - ebook-tools
+    - kdegraphics-mobipocket
+    - unrar
+  perl-image-exiftool:
+    - perl-archive-zip
+    - perl-io-compress-brotli
+  pipewire:
+    - pipewire-alsa
+    - pipewire-jack
+    - pipewire-pulse
+  plasma-desktop:
+    - bluedevil
+    - kscreen
+    - packagekit-qt6
+    - plasma-nm
+    - plasma-pa
+  plasma-workspace:
+    - xdg-desktop-portal-gtk
+  powerdevil:
+    - power-profiles-daemon
+  print-manager:
+    - system-config-printer
+  python:
+    - python-pip
+    - python-setuptools
+    - sqlite
+    - tk
+    - xz
+  python-aiohttp:
+    - python-aiodns
+  udiskie:
+    - libappindicator
+  vulkan-radeon:
+    - lib32-vulkan-radeon
+  wine:
+    - alsa-plugins
+    - cups
+    - dosbox
+    - gnutls
+    - gst-plugins-bad
+    - gst-plugins-base
+    - gst-plugins-base-libs
+    - gst-plugins-good
+    - gst-plugins-ugly
+    - libgphoto2
+    - libpulse
+    - libxcomposite
+    - libxinerama
+    - opencl-icd-loader
+    - pcsclite
+    - samba
+    - sane
+    - sdl2-compat
+    - unixodbc
+    - v4l-utils
+    - wine-gecko
+    - wine-mono
+  # perl-file-mimeinfo makes .cbz identify as application/vnd.comicbook+zip
+  xdg-utils:
+    - perl-file-mimeinfo
+  yazi:
+    - 7zip
+    - chafa
+    - fd
+    - ffmpeg
+    - fzf
+    - imagemagick
+    - jq
+    - poppler
+    - ripgrep
+    - wl-clipboard
+    - zoxide
+  yt-dlp:
+    - aria2
+    - atomicparsley
+    - ffmpeg
+    - python-brotli
+    - python-brotlicffi
+    - python-pycryptodome
+    - python-pycryptodomex
+    - python-pyxattr
+    - python-secretstorage
+    - python-websockets
+    - python-xattr
+    - rtmpdump
+    - yt-dlp-ejs
+
+vhba:                                # how requires_vhba is satisfied
+  package: vhba-module
+  dkms_package: vhba-module-dkms
+  dkms_hosts:
+    - sol
+
+flatpak_sockets:                     # applied when the app is installed
+  md.obsidian.Obsidian:
+    - wayland
+
+services:                            # enabled and started
+  - fstrim.timer
+  - logrotate.timer
+  - systemd-timesyncd.service
+services_if_installed:
+  power-profiles-daemon:
+    - power-profiles-daemon.service
+
+# efi_shell: true in a host file means: install edk2-shell, enable systemd-boot-update.service,
+# and keep /boot/shellx64.efi identical to /usr/share/edk2-shell/x64/Shell_Full.efi.
+
+# After each run, write installed packages and their reason (explicit or dependency).
+package_report: $DOTFILES_PRIVATE/arch-linux/packages_<host>.txt

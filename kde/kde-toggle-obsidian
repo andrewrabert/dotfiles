@@ -1,7 +1,6 @@
-#!/usr/bin/env sh
-exec kwinctrl \
-    --toggle \
-    --center=initial \
-    --filter 'md.obsidian.Obsidian' \
-    --process-regex '^/app/obsidian[\x00 ]' \
-    -- kioclient exec ~/.local/share/flatpak/exports/share/applications/md.obsidian.Obsidian.desktop
+#!/usr/bin/kwinctrl --script
+toggle = true
+center = "initial"
+filter = "md.obsidian.Obsidian"
+process-regex = '^/app/obsidian[\x00 ]'
+command = ["kioclient", "exec", "~/.local/share/flatpak/exports/share/applications/md.obsidian.Obsidian.desktop"]
