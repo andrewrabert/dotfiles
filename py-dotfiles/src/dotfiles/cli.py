@@ -8,22 +8,14 @@ from dotfiles import errors
 from dotfiles.commands import (
     krita,
     link_bin,
-    redump_verifier,
     syncthing,
     update,
 )
-
-PASSTHROUGH = {
-    "redump-verifier",
-}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
-
-    def add_passthrough(name, help):
-        subparsers.add_parser(name, help=help, add_help=False)
 
     subparsers.add_parser("kde", help="configure KDE Plasma")
     subparsers.add_parser(
@@ -34,7 +26,6 @@ def main():
         "link-bin", help="link dotfiles scripts into the dotfiles bin"
     )
     subparsers.add_parser("macos", help="install expected homebrew packages")
-    add_passthrough("redump-verifier", "verify dumps against redump")
     subparsers.add_parser("syncthing", help="write .stignore includes")
 
     update_parser = subparsers.add_parser(
@@ -57,9 +48,7 @@ def main():
         help="arguments passed to SCRIPT",
     )
 
-    args, rest = parser.parse_known_args()
-    if rest and args.command not in PASSTHROUGH:
-        parser.error(f"unrecognized arguments: {' '.join(rest)}")
+    args = parser.parse_args()
     try:
         match args.command:
             case "kde":
@@ -78,8 +67,6 @@ def main():
                 from dotfiles.macos import packages
 
                 asyncio.run(packages.main([]))
-            case "redump-verifier":
-                asyncio.run(redump_verifier.main(rest))
             case "syncthing":
                 asyncio.run(syncthing.main([]))
             case "update":
