@@ -45,7 +45,6 @@ SCRIPTS = {
     "60-networkmanager": "dotfiles.full_update.networkmanager:main",
     "60-pi": "dotfiles.full_update.pi:main",
     "60-pipewire": "dotfiles.full_update.pipewire:main",
-    "60-psql": "dotfiles.full_update.psql:main",
     "60-remove-broken-symlinks": "dotfiles.full_update.remove_broken_symlinks:main",
     "60-tmux": "dotfiles.full_update.tmux:main",
     "60-update-mime-database": "dotfiles.full_update.update_mime_database:main",
