@@ -4,10 +4,7 @@ version = "0.1.0"
 description = "full-update commands for dotfiles"
 requires-python = ">=3.14"
 dependencies = [
-    "httpx2",
     "pydantic",
-    "rich",
-    "yarl",
 ]
 
 [project.optional-dependencies]
