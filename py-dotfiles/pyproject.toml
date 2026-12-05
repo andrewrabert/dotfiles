@@ -3,9 +3,7 @@ name = "dotfiles"
 version = "0.1.0"
 description = "full-update commands for dotfiles"
 requires-python = ">=3.14"
-dependencies = [
-    "pydantic",
-]
+dependencies = []
 
 [project.optional-dependencies]
 arch-linux = ["pyalpm"]
@@ -14,5 +12,5 @@ arch-linux = ["pyalpm"]
 dotfiles = "dotfiles.cli:main"
 
 [build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
+requires = ["uv_build"]
+build-backend = "uv_build"
