@@ -4,7 +4,7 @@ try:
     import pyalpm
 except ImportError as e:
     raise ImportError(
-        "pyalpm not found; requires Arch Linux and the arch-linux extra"
+        "pyalpm not found; requires Arch Linux and the pyalpm package"
     ) from e
 
 
