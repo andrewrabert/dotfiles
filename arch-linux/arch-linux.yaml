@@ -44,7 +44,6 @@ roles:
     - crun
     - cuetools
     - curlie
-    - dash
     - devtools
     - dolphin-emu-tool
     - dosfstools

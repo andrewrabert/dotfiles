@@ -46,7 +46,6 @@ if HOSTNAME in ("sol", "mars", "phobos"):
             "crun",
             "cuetools",
             "curlie",
-            "dash",
             "devtools",
             "dolphin-emu-tool",
             "dosfstools",

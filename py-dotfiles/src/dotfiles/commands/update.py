@@ -32,7 +32,6 @@ SCRIPTS = {
     "40-jpegli": "dotfiles.full_update.jpegli:main",
     "50-podman": "dotfiles.full_update.podman:main",
     "60-base16-shell": "dotfiles.full_update.base16_shell:main",
-    "60-dash": "dotfiles.full_update.dash:main",
     "60-dosbox": "dotfiles.full_update.dosbox:main",
     "60-fontconfig": "dotfiles.full_update.fontconfig:main",
     "60-fwupd": "dotfiles.full_update.fwupd:main",
