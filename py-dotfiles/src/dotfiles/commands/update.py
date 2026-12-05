@@ -33,7 +33,6 @@ SCRIPTS = {
     "50-podman": "dotfiles.full_update.podman:main",
     "60-base16-shell": "dotfiles.full_update.base16_shell:main",
     "60-dash": "dotfiles.full_update.dash:main",
-    "60-discord": "dotfiles.commands.discord:main",
     "60-dosbox": "dotfiles.full_update.dosbox:main",
     "60-fontconfig": "dotfiles.full_update.fontconfig:main",
     "60-foot": "dotfiles.full_update.foot:main",

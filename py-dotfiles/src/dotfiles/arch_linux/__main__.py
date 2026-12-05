@@ -436,6 +436,9 @@ EXPECTED_PACKAGE_DEPENDENCIES = {
     "print-manager": {
         "system-config-printer",
     },
+    "powerdevil": {
+        "power-profiles-daemon",
+    },
     "python": {
         "python-setuptools",
         "python-pip",
@@ -826,7 +829,12 @@ async def main():
             if HOSTNAME in ():
                 await ensure_python_freethreaded()
 
-            for service in EXPECTED_SERVICES:
+            services = set(EXPECTED_SERVICES)
+            installed_packages = {p.name for p in pacman.local_packages()}
+            if "power-profiles-daemon" in installed_packages:
+                services.add("power-profiles-daemon.service")
+
+            for service in services:
                 await systemd.Systemctl.enable(service, now=True)
         case "root":
             if HOSTNAME in ("mars", "phobos"):

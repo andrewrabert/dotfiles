@@ -1,0 +1,77 @@
+description: >-
+  Comment standards: comments and doc comments that mislead, point elsewhere, repeat a name, or
+  cannot be read in one pass. Not calibrated.
+when:
+  - language: [rust, python, sh, just]
+error_threshold: 0.6
+rules:
+  - flags: An added comment states something that the code it documents contradicts.
+    good:
+      - >-
+        Every claim an added comment makes about the item it documents matches that item's code as
+        shown: what it holds, what it does, and in which cases; or the added lines contain no
+        comments.
+    bad:
+      - >-
+        An added doc comment says the item does something in every case where its body does it in
+        one, such as "Explains why the upload failed, saying how to log in." on a function that
+        adds the login hint only for a missing token; or it describes contents the type no longer
+        holds, such as "The user's settings." on a struct that keeps only a theme name; or it names
+        a parameter, field or behaviour the code does not have.
+  - flags: An added comment explains code by pointing at another program, agent, plugin or past version instead of stating what the code does.
+    good:
+      - >-
+        Every added comment states the behaviour itself, such as "Retries each request up to three
+        times, doubling the wait."; or names a standard or format by its specification; or the
+        added lines contain no comments.
+    bad:
+      - >-
+        An added comment describes the code as working "as the deploy bot does", "as the CLI's own
+        agent keeps it", "like the old implementation" or "the way the Go service does it", so a
+        reader must find and read something else to learn what this code does.
+  - flags: An added comment uses a word that means two different things in the code around it without saying which.
+    good:
+      - >-
+        Every term an added comment uses has one meaning in the surrounding code, or the comment
+        names the type it means, such as "stored under its CacheKey"; or the added lines contain no
+        comments.
+    bad:
+      - >-
+        An added comment says "key" next to code that has both API keys and map keys, such as
+        "Registered under the vendor's key." where the key is a map key; or says "client",
+        "session" or "source" where the surrounding code has two different kinds of each.
+  - flags: An added comment sentence has to be read twice to parse.
+    good:
+      - >-
+        Every added comment sentence reads in one pass: subject, verb, object, with each clause
+        attached to the word it modifies; or the added lines contain no comments.
+    bad:
+      - >-
+        An added sentence stacks clauses or possessives so the reader must re-parse it, such as
+        "Most rows fetch returns of a page read whole, and search returns at all.", "Each column's
+        values are escaped with quote, but for the id's and the name's.", or "The file at path,
+        created when it is missing, as the log keeps it."
+  - flags: Added doc comments on related items describe them in near-identical words that do not say how they differ.
+    good:
+      - >-
+        Doc comments on sibling types, variants or structs each name what sets that item apart,
+        such as "The order as the customer placed it." beside "The order as the warehouse packed
+        it."; or the added lines add at most one such item.
+    bad:
+      - >-
+        Two or more added doc comments on related items say nearly the same thing, such as "The
+        order, as processed." on one type, "A processed order." on another and "The order once
+        processed." on a third, or "What a job is started with." beside "How a job is run." and
+        "How a job runs.", so a reader cannot tell which item to use.
+  - flags: An added doc comment only repeats the name of the item it documents.
+    good:
+      - >-
+        Every added doc comment adds a word the item's name and signature do not already say, such
+        as "Fetch a subscriber from a list." on fetch_subscriber; or the added lines contain no
+        doc comments.
+    bad:
+      - >-
+        An added doc comment is the item's name, its parameters or its flag rewritten as a sentence
+        and adds nothing, such as "--force: force." on a Force variant, "The user id." on
+        get(id), "The value name, through parse." on value(name, parse) or "The text of it." on a
+        Display impl.
