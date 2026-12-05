@@ -1,70 +1,65 @@
 local M = {}
 
-local function get_pipe_dir()
-	return vim.uv.os_getenv("TMPDIR") or "/tmp"
+local uv = vim.uv
+local O_WRONLY = uv.constants.O_WRONLY
+local O_NONBLOCK = uv.constants.O_NONBLOCK
+
+-- A subscriber between reads has no reader on its FIFO; retry instead of blocking.
+local RETRY_MS = 20
+local RETRY_LIMIT = 50
+
+local function pipe_dir()
+	return uv.os_getenv("TMPDIR") or "/tmp"
 end
 
-local function get_pipe_path(topic, pid)
-	return string.format("%s/fanpipe-%s-%s", get_pipe_dir(), topic, pid or "")
+local function owner_is_gone(pid)
+	local _, _, name = uv.kill(pid, 0)
+	return name == "ESRCH"
 end
 
-local function cleanup_stale_pipes(topic)
-	local pipe_dir = get_pipe_dir()
-	local prefix = string.format("fanpipe-%s-", topic)
-
-	local handle = vim.uv.fs_scandir(pipe_dir)
+-- Removes FIFOs whose owner has exited and returns the live subscribers of topic.
+local function subscribers(topic)
+	local dir = pipe_dir()
+	local handle = uv.fs_scandir(dir)
 	if not handle then
-		return
+		return {}
 	end
-
+	local paths = {}
 	while true do
-		local name, type = vim.uv.fs_scandir_next(handle)
+		local name, kind = uv.fs_scandir_next(handle)
 		if not name then
 			break
 		end
-		if type == "fifo" and name:sub(1, #prefix) == prefix then
-			local pid = name:match("fanpipe%-" .. topic .. "%-(%d+)")
-			if pid then
-				local pid_num = tonumber(pid)
-				if pid_num then
-					local success, err = vim.uv.kill(pid_num, 0)
-					if not success or err then
-						-- Process doesn't exist or kill failed
-						os.remove(pipe_dir .. "/" .. name)
-					end
-				end
+		local pipe_topic, pid = name:match("^fanpipe%-(.+)%-(%d+)$")
+		if kind == "fifo" and pipe_topic then
+			local path = dir .. "/" .. name
+			if owner_is_gone(tonumber(pid)) then
+				os.remove(path)
+			elseif pipe_topic == topic then
+				table.insert(paths, path)
 			end
 		end
+	end
+	return paths
+end
+
+local function deliver(path, message, attempt)
+	local fd, _, name = uv.fs_open(path, O_WRONLY + O_NONBLOCK, 0)
+	if fd then
+		if message ~= "" then
+			uv.fs_write(fd, message)
+		end
+		uv.fs_close(fd)
+	elseif name == "ENXIO" and attempt < RETRY_LIMIT then
+		vim.defer_fn(function()
+			deliver(path, message, attempt + 1)
+		end, RETRY_MS)
 	end
 end
 
 local function publish(topic, message)
-	cleanup_stale_pipes(topic)
-
-	local pipe_dir = get_pipe_dir()
-	local prefix = string.format("fanpipe-%s-", topic)
-
-	local pipes = {}
-	local handle = vim.uv.fs_scandir(pipe_dir)
-	if handle then
-		while true do
-			local name, type = vim.uv.fs_scandir_next(handle)
-			if not name then
-				break
-			end
-			if type == "fifo" and name:sub(1, #prefix) == prefix then
-				table.insert(pipes, pipe_dir .. "/" .. name)
-			end
-		end
-	end
-
-	if #pipes > 0 then
-		local msg = message or ""
-		local pipe_list = table.concat(pipes, " ")
-		-- Use tee like fanpipe does - more efficient for multiple pipes
-		vim.fn.jobstart(string.format("echo -n %q | tee %s > /dev/null", msg, pipe_list), {
-			detach = true,
-		})
+	for _, path in ipairs(subscribers(topic)) do
+		deliver(path, message or "", 1)
 	end
 end
 
@@ -72,14 +67,7 @@ function M.notify()
 	publish("lmk", "")
 end
 
-function M.run(...)
-	local args = { ... }
-
-	if #args == 0 then
-		M.notify()
-		return
-	end
-
+function M.run()
 	M.notify()
 end
 
