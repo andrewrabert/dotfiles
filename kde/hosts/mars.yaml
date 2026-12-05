@@ -1,0 +1,14 @@
+# mars: desktop.
+
+host_applications: kde/applications_host/mars   # if it exists
+
+commands:
+  - name: Center and scale the focused window
+    run: kde/kde-center-scaled
+    shortcut: Meta+Shift+C
+  - name: Toggle tmux-scratchpad
+    run: kde/kde-toggle-tmux-scratchpad
+    shortcut: Meta+Return
+  - name: Toggle Obsidian
+    run: kde/kde-toggle-obsidian
+    shortcut: Meta+N

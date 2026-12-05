@@ -1,0 +1,11 @@
+# lounge-htpc: living-room PC driven by a remote.
+
+host_applications: kde/applications_host/lounge-htpc   # if it exists
+
+commands:
+  - {name: Brightness max,     run: lounge-htpc-brightness-max.sh,     shortcut: Back}
+  - {name: Brightness min,     run: lounge-htpc-brightness-min.sh,     shortcut: Home Page}
+  - {name: Power toggle,       run: lounge-htpc-power-toggle.sh,       shortcut: Menu}
+  - {name: Volume down,        run: lounge-htpc-volume-down.sh,        shortcut: Volume Down}
+  - {name: Volume mute toggle, run: lounge-htpc-volume-mute-toggle.sh, shortcut: Volume Mute}
+  - {name: Volume up,          run: lounge-htpc-volume-up.sh,          shortcut: Volume Up}

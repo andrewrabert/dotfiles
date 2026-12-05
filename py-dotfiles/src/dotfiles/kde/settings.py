@@ -36,20 +36,6 @@ class Rsync:
         await process.run("rsync", "-avq", source, target)
 
 
-def links(hostname, dotfiles):
-    result = {
-        LOCAL_SHARE / "icons": dotfiles / "kde" / "icons",
-        LOCAL_SHARE / "applications": dotfiles / "kde" / "applications",
-        LOCAL_SHARE / "kwin": dotfiles / "kde" / "kwin",
-    }
-    match hostname:
-        case "mars" | "phobos":
-            result[CONFIG / "autostart"] = (
-                dotfiles / "kde" / "autostart" / hostname
-            )
-    return result
-
-
 def write_desktop_file(name, exec, desktop_id):
     desktop_file = (
         LOCAL_SHARE
@@ -271,9 +257,6 @@ async def main(args):
         return
     hostname = host.name()
     dotfiles = fs.dotfiles()
-
-    for path, target in links(hostname, dotfiles).items():
-        fs.link(path, target)
 
     if hostname:
         source = dotfiles / "kde" / "applications_host" / hostname

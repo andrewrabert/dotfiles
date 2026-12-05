@@ -57,7 +57,6 @@ SCRIPTS = {
     "70-ruff-config": "dotfiles.full_update.ruff_config:main",
     "99-arch-linux": "dotfiles.arch_linux:main_99",
     "99-host-bedroom-tv": "dotfiles.full_update.host_bedroom_tv:main",
-    "99-host-mars": "dotfiles.commands.host_mars:main",
     "99-host-sol": "dotfiles.full_update.host_sol:main",
     "99-host-termux": "dotfiles.full_update.host_termux:main",
     "99-macos": "dotfiles.macos.packages:main",

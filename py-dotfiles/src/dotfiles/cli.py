@@ -6,7 +6,6 @@ import sys
 
 from dotfiles import errors
 from dotfiles.commands import (
-    host_mars,
     krita,
     link_bin,
     redump_verifier,
@@ -25,8 +24,6 @@ def main():
 
     def add_passthrough(name, help):
         subparsers.add_parser(name, help=help, add_help=False)
-
-    subparsers.add_parser("host-mars", help="configure the mars host")
 
     subparsers.add_parser("kde", help="configure KDE Plasma")
     subparsers.add_parser(
@@ -65,8 +62,6 @@ def main():
         parser.error(f"unrecognized arguments: {' '.join(rest)}")
     try:
         match args.command:
-            case "host-mars":
-                asyncio.run(host_mars.main([]))
             case "kde":
                 from dotfiles.kde import settings
 

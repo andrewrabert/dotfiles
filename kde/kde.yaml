@@ -1,0 +1,76 @@
+# What I want from KDE Plasma, separate from how it gets applied.
+# Applies only where Plasma is installed.
+
+window_decorations:
+  buttons_left: [keep_above, on_all_desktops]   # the right side keeps Plasma's default
+  button_tooltips: false
+
+dialogs:
+  dim_parent_window: false
+
+admin_prompt: sudo
+
+web_search:
+  enabled: true
+  default: google
+  keyword_separator: ":"             # e.g. "yt:cats"
+  preferred: [google, youtube, wikit, yahoo, wikipedia]
+  preferred_only: false
+
+dolphin:
+  animations: false
+  menu_bar: false
+  show_full_path: true
+  new_tab_position: end
+
+shortcuts:
+  window:
+    keep_above: Meta+A
+    fullscreen: Meta+Shift+F
+    maximize: [Meta+PgUp, Meta+F]
+    move_to_center: Meta+C
+  app_launcher: Alt+F1
+  krunner: [Search, Alt+F2, Meta+Space]
+
+# Per-host additions live in hosts/<host>.yaml.
+
+# Make each app's titlebar match its own background so the window looks seamless.
+# The variant used follows the system light or dark mode.
+# Colors not given here keep Breeze's.
+titlebars:
+  dim_inactive_text: "#646464"       # Breeze dark text (#fcfcfc) at 40% brightness
+
+  apps:
+    Element:
+      windows: [element, im.riot.Riot]
+      dark:  {background: "#181a1d", inactive_text: dim}
+      light: {background: "#ffffff"}
+
+    Terminal:
+      windows: [foot, ghostty, dotfiles.andrewrabert.tmux-scratchpad]
+      dark:  {background: "#181818", text: "#7e7e7e"}
+      light: {background: "#ffffff"}
+
+    Ghostty:
+      windows: [{class: "ghostty com.mitchellh.ghostty", match_full_class: true}]
+      dark:  {background: "#181818", text: "#7e7e7e"}
+      light: {background: "#ffffff"}
+
+    Obsidian:
+      windows: [obsidian]
+      dark: {background: "#393939", inactive_background: "#2a2a2a", inactive_text: dim}
+
+    Signal:
+      windows: [signal, org.signal.Signal]
+      dark: {background: "#191919", inactive_text: dim}
+
+    Lemonade:
+      windows: [chrome-localhost__lemonade-Default]
+      dark: {background: "#000000", inactive_text: dim}
+
+    Firefox:
+      windows: [firefox]
+      dark: {background: "#2e2e32", inactive_background: "#222226", inactive_text: dim}
+
+  # Hand-written schemes in kde/color-schemes/ ("Dotfiles - *.colors") to install as-is.
+  extra_schemes: kde/color-schemes
