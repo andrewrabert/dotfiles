@@ -35,7 +35,6 @@ SCRIPTS = {
     "60-dash": "dotfiles.full_update.dash:main",
     "60-dosbox": "dotfiles.full_update.dosbox:main",
     "60-fontconfig": "dotfiles.full_update.fontconfig:main",
-    "60-foot": "dotfiles.full_update.foot:main",
     "60-fwupd": "dotfiles.full_update.fwupd:main",
     "60-ghostty": "dotfiles.full_update.ghostty:main",
     "60-git-sync": "dotfiles.full_update.git_sync:main",

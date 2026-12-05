@@ -319,9 +319,6 @@ EXPECTED_PACKAGE_DEPENDENCIES = {
         "konsole",
         "purpose",
     },
-    "foot": {
-        "foot-terminfo",
-    },
     "gimp": {
         "alsa-lib",
         "cfitsio",

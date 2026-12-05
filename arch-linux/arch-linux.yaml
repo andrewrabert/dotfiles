@@ -300,8 +300,6 @@ package_dependencies:
     - kio-admin
     - konsole
     - purpose
-  foot:
-    - foot-terminfo
   gimp:
     - alsa-lib
     - cfitsio

@@ -47,7 +47,7 @@ titlebars:
       light: {background: "#ffffff"}
 
     Terminal:
-      windows: [foot, ghostty, dotfiles.andrewrabert.tmux-scratchpad]
+      windows: [ghostty, dotfiles.andrewrabert.tmux-scratchpad]
       dark:  {background: "#181818", text: "#7e7e7e"}
       light: {background: "#ffffff"}
 

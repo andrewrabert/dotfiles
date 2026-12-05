@@ -3,7 +3,6 @@
 import configparser
 import dataclasses
 import io
-import os
 import pathlib
 import shutil
 import uuid
@@ -87,7 +86,6 @@ TITLEBAR_CONFIGS = {
     ),
     "Terminal": TitlebarConfig(
         classes=[
-            WindowClass(description="foot", wmclass="foot"),
             WindowClass(description="ghostty", wmclass="ghostty"),
             WindowClass(
                 description="tmux-scratchpad",
@@ -218,40 +216,6 @@ def merge_config(
 
     for key, value in general_data.items():
         base.set("General", key, value)
-
-
-async def get_base16_colors() -> tuple[str | None, str | None, str | None]:
-    base16_theme_path = pathlib.Path.home() / ".base16_theme"
-    if not base16_theme_path.exists():
-        return None, None, None
-
-    try:
-        env = os.environ.copy()
-        env["BASE16_SHELL_ENABLE_VARS"] = "1"
-
-        result = await process.run(
-            "sh",
-            "-c",
-            ". ~/.base16_theme && echo $BASE16_COLOR_00_HEX && echo $BASE16_COLOR_05_HEX && echo $BASE16_COLOR_03_HEX",
-            check=False,
-            env=env,
-            stdout=process.PIPE,
-            stderr=process.PIPE,
-        )
-
-        if result.returncode != 0:
-            return None, None, None
-
-        lines = result.stdout.decode().strip().split("\n")
-        if len(lines) >= 3:
-            bg = f"#{lines[0]}" if lines[0] else None
-            active_fg = f"#{lines[1]}" if lines[1] else None
-            inactive_fg = f"#{lines[2]}" if lines[2] else None
-            return bg, active_fg, inactive_fg
-    except FileNotFoundError:
-        pass
-
-    return None, None, None
 
 
 async def is_dark_mode() -> bool:
@@ -421,15 +385,6 @@ async def main(args):
     if not shutil.which("plasmashell"):
         return
     dark_mode = await is_dark_mode()
-    base16_bg, base16_active_fg, base16_inactive_fg = await get_base16_colors()
-
-    if base16_bg and "Foot" in TITLEBAR_CONFIGS:
-        TITLEBAR_CONFIGS["Foot"].dark.active_bg = base16_bg
-        TITLEBAR_CONFIGS["Foot"].dark.inactive_bg = base16_bg
-    if base16_active_fg and "Foot" in TITLEBAR_CONFIGS:
-        TITLEBAR_CONFIGS["Foot"].dark.active_fg = base16_active_fg
-    if base16_inactive_fg and "Foot" in TITLEBAR_CONFIGS:
-        TITLEBAR_CONFIGS["Foot"].dark.inactive_fg = base16_inactive_fg
     output_dir = xdg.data_home() / "color-schemes"
     output_dir.mkdir(parents=True, exist_ok=True)
 
