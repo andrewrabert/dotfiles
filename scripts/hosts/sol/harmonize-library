@@ -1,6 +1,4 @@
-#!/usr/bin/env sh
-set -e
-exec harmonize --stdin << EOF
+#!/usr/bin/env -S harmonize --config
 [harmonize]
 source = "/storage/Audio/Library"
 target = "/storage/Audio/Lossy_opus_128"
@@ -28,4 +26,3 @@ command = ["bertbox", "img-convert", "--force", "-f", "jpeg", "--resize-mode", "
 ".mp3" = { converter = "audio", output_ext = ".opus" }
 ".png" = { converter = "image", output_ext = ".jpg" }
 ".jpg" = { converter = "image" }
-EOF
