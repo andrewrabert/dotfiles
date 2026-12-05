@@ -51,7 +51,6 @@ SCRIPTS = {
     "60-tmux": "dotfiles.full_update.tmux:main",
     "60-update-mime-database": "dotfiles.full_update.update_mime_database:main",
     "60-yazi": "dotfiles.full_update.yazi:main",
-    "60-zed": "dotfiles.full_update.zed:main",
     "60-zsh": "dotfiles.full_update.zsh:main",
     "65-kde-color-schemes": "dotfiles.kde.color_schemes:main",
     "70-ruff-config": "dotfiles.full_update.ruff_config:main",
