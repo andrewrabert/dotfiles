@@ -6,7 +6,7 @@ Use the `dotfiles` skill (`.claude/skills/dotfiles/`) for script placement, PATH
 
 ## Structure
 
-**App Configs:** nvim/, zsh/, kde/, tmux/, yazi/, mpv/, foot/, pandoc/, etc.
+**App Configs:** nvim/, zsh/, kde/, tmux/, yazi/, mpv/, foot/, etc.
 
 **System:** systemd/user/, pipewire/, networkmanager/, pacman/, fontconfig/
 
