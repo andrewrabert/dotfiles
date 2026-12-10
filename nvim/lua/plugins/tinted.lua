@@ -17,7 +17,7 @@ else
 end
 
 local base16_path = vim.fs.normalize("~/.base16_theme")
-if vim.fn.filereadable(base16_path) then
+if vim.fn.filereadable(base16_path) == 1 then
 	local base16_path_resolved = vim.fn.resolve(base16_path)
 	if base16_path_resolved ~= "" and base16_path_resolved ~= base16_path then
 		colorscheme = vim.fn.fnamemodify(base16_path_resolved, ":t:r")

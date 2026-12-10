@@ -1,7 +1,7 @@
-set autoread
-
-autocmd InsertLeave,TextChanged,FocusLost,BufLeave * :update
-autocmd FocusGained,BufEnter * :checktime
+augroup MarkdownAutoSave
+    autocmd! * <buffer>
+    autocmd InsertLeave,TextChanged,FocusLost,BufLeave <buffer> update
+augroup END
 
 setlocal formatlistpat=^\\s*\\d\\+[.\)]\\s\\+\\\|^\\s*[*+~-]\\s\\+\\\|^\\(\\\|[*#]\\)\\[^[^\\]]\\+\\]:\\s
 setlocal comments=n:>

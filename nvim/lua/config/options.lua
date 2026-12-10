@@ -7,7 +7,7 @@ vim.o.cursorline = true
 vim.o.hidden = true
 
 vim.wo.foldmethod = "expr"
-vim.wo.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+vim.wo.foldexpr = vim.treesitter.foldexpr
 vim.wo.foldlevel = 99
 
 -- case insensitive search
