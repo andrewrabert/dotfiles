@@ -1,7 +1,18 @@
 -- Delete plugins on disk but no longer in add() calls
-vim.api.nvim_create_user_command("PackCleanup", "packdel ++all", {})
+-- `:packdel ++all` fails with E5809 when there are none, so only run it when
+-- there are some
+local function pack_cleanup()
+	local stale = vim.iter(vim.pack.get()):any(function(plugin)
+		return not plugin.active
+	end)
+	if stale then
+		vim.cmd("packdel ++all")
+	end
+end
+
+vim.api.nvim_create_user_command("PackCleanup", pack_cleanup, {})
 vim.api.nvim_create_user_command("PackSync", function()
-	vim.cmd("packdel ++all")
+	pack_cleanup()
 	vim.cmd("packupdate!")
 end, {})
 

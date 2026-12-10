@@ -19,10 +19,3 @@ async def main(args):
         fs.link(target, source)
 
     await process.run("nvim", "--headless", "-c", "PackSync", "+qa")
-    await process.run(
-        "nvim",
-        "--headless",
-        "-c",
-        "lua require('blink.cmp').build():wait(math.huge)",
-        "+qa",
-    )
