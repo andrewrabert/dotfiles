@@ -1,13 +1,21 @@
 #Requires -RunAsAdministrator
 
 param(
-    [Parameter(Mandatory)]
+    # Defaults to the contents of key.pub next to this script.
     [string]$PublicKey,
 
     [string]$UserName = $env:USERNAME
 )
 
 $ErrorActionPreference = "Stop"
+
+if (-not $PublicKey) {
+    $KeyPath = Join-Path $PSScriptRoot "key.pub"
+    if (-not (Test-Path $KeyPath)) {
+        throw "No -PublicKey given and $KeyPath does not exist."
+    }
+    $PublicKey = Get-Content $KeyPath -Raw
+}
 $PublicKey = $PublicKey.Trim()
 
 if ($PublicKey -notmatch '^(ssh-|ecdsa-|sk-)') {
