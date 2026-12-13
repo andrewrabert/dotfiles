@@ -15,8 +15,7 @@ DOTFILES_SCRIPT = "00-dotfiles"
 PIKVM = "pikvm"
 PIKVM_SCRIPTS = ["00-dotfiles", "10-pikvm", "60-tmux", "60-zsh"]
 ZSH_OVERRIDE = (
-    "if [ -f ~/.zshenv.local ]; then . ~/.zshenv.local; fi"
-    ' && echo "$HOST_DOTFILES"'
+    'if [ -f ~/.zshenv.local ]; then . ~/.zshenv.local; fi && echo "$HOST_DOTFILES"'
 )
 SCRIPTS = {
     "00-dotfiles": "dotfiles.full_update.dotfiles:main",
@@ -99,11 +98,7 @@ def is_read_only_root():
     with open("/proc/mounts") as mounts:
         for line in mounts:
             fields = line.split()
-            if (
-                len(fields) > 3
-                and fields[1] == "/"
-                and "ro" in fields[3].split(",")
-            ):
+            if len(fields) > 3 and fields[1] == "/" and "ro" in fields[3].split(","):
                 return True
     return False
 
@@ -128,11 +123,67 @@ def setup_environment(host):
         )
 
 
+class AnnouncedStream:
+    def __init__(self, stream, announce_once):
+        self.stream = stream
+        self.announce_once = announce_once
+
+    def write(self, data):
+        if data:
+            self.announce_once()
+        return self.stream.write(data)
+
+    def writelines(self, lines):
+        for line in lines:
+            self.write(line)
+
+    @property
+    def buffer(self):
+        return AnnouncedStream(self.stream.buffer, self.announce_once)
+
+    def __getattr__(self, name):
+        return getattr(self.stream, name)
+
+
+@contextlib.contextmanager
+def script_output(key):
+    output = sys.stdout
+    announced = False
+
+    def announce_once():
+        nonlocal announced
+        if not announced:
+            announced = True
+            print(
+                f"{YELLOW}Running {key} ...{RESET_COLOR}",
+                file=output,
+                flush=True,
+            )
+
+    token = process.BEFORE_RUN.set(announce_once)
+    try:
+        with (
+            contextlib.redirect_stdout(AnnouncedStream(output, announce_once)),
+            contextlib.redirect_stderr(AnnouncedStream(sys.stderr, announce_once)),
+        ):
+            try:
+                yield
+            except errors.UnsupportedUpdate:
+                pass
+            except BaseException:
+                announce_once()
+                raise
+            else:
+                announce_once()
+    finally:
+        process.BEFORE_RUN.reset(token)
+
+
 async def run_script(key, args=()):
     module, name = SCRIPTS[key].split(":")
     function = getattr(importlib.import_module(module), name)
-    announce(f"Running {key} ...")
-    await function(list(args))
+    with script_output(key):
+        await function(list(args))
 
 
 async def run_external(script, args=()):
@@ -164,9 +215,7 @@ async def run_all(directory, skip):
         else:
             await run_external(refresh, ["--system"])
     names = sorted(
-        path.name
-        for path in directory.iterdir()
-        if not path.name.startswith(".")
+        path.name for path in directory.iterdir() if not path.name.startswith(".")
     )
     for name in names:
         if name == DOTFILES_SCRIPT:

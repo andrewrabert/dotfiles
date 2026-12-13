@@ -4,7 +4,7 @@ import shutil
 import sys
 import tempfile
 
-from dotfiles import fs, process
+from dotfiles import errors, fs, process
 
 HELP = """usage:
     -f, --force     force installation
@@ -23,9 +23,7 @@ async def install_uv_sh(env):
         with temp_file.open("wb") as handle:
             await process.run("curl", "-LsSf", UV_URL, stdout=handle)
         temp_file.chmod(0o755)
-        await process.run(
-            temp_file, env={**env, "INSTALLER_NO_MODIFY_PATH": "1"}
-        )
+        await process.run(temp_file, env={**env, "INSTALLER_NO_MODIFY_PATH": "1"})
         print("Successfully installed uv")
         home = pathlib.Path.home()
         env["PATH"] = f"{home}/.local/bin:{env.get('PATH', '')}"
@@ -49,15 +47,13 @@ async def main(args):
             raise SystemExit(1)
 
     if not force and not shutil.which("uv"):
-        return
+        raise errors.UnsupportedUpdate()
 
     env = {**os.environ}
     if not shutil.which("uv"):
         if not uv_sh and shutil.which("pacman"):
             print("Installing uv via pacman")
-            await process.run(
-                "sudo", "pacman", "-S", "--needed", "--noconfirm", "uv"
-            )
+            await process.run("sudo", "pacman", "-S", "--needed", "--noconfirm", "uv")
         elif not uv_sh and shutil.which("brew"):
             print("Installing uv via brew")
             await process.run("brew", "install", "--no-ask", "uv")

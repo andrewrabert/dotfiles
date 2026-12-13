@@ -2,7 +2,7 @@ import os
 import pathlib
 import shutil
 
-from dotfiles import fs, process
+from dotfiles import errors, fs, process
 
 SRC = pathlib.Path(__file__).resolve().parents[2]
 
@@ -25,7 +25,7 @@ def warn(message):
 
 async def main(args):
     if not shutil.which("pacman"):
-        return
+        raise errors.UnsupportedUpdate()
 
     env = {**os.environ, "PKGEXT": ".pkg.tar"}
 
@@ -106,9 +106,7 @@ async def main(args):
                     "paru", "-Sua", "--noconfirm", "--devel", env=env
                 )
             else:
-                warn(
-                    f"⚠️  {aur_updates} AUR package(s) have updates available:"
-                )
+                warn(f"⚠️  {aur_updates} AUR package(s) have updates available:")
                 print("\n".join(aur_package_list))
                 warn("Run with --aur flag to update them.")
         else:
@@ -135,9 +133,7 @@ async def main(args):
         )
 
     log("Locating .pac* files")
-    await process.run(
-        "sudo", "rm", "-f", "/etc/pacman.d/mirrorlist.pacnew", env=env
-    )
+    await process.run("sudo", "rm", "-f", "/etc/pacman.d/mirrorlist.pacnew", env=env)
     await process.run(
         "sudo",
         "find",
@@ -154,7 +150,7 @@ async def main(args):
 
 async def main_99(args):
     if not pathlib.Path("/etc/arch-release").is_file():
-        return
+        raise errors.UnsupportedUpdate()
     result = await process.run(
         "pacman",
         "-Q",

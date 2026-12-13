@@ -1,3 +1,7 @@
+class UnsupportedUpdate(Exception):
+    pass
+
+
 class UserError(Exception):
     pass
 

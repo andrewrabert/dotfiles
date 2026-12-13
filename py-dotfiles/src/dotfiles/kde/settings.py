@@ -2,7 +2,7 @@ import dataclasses
 import pathlib
 import shutil
 
-from dotfiles import fs, host, process, xdg
+from dotfiles import errors, fs, host, process, xdg
 
 from . import kconfig
 
@@ -38,9 +38,7 @@ class Rsync:
 
 def write_desktop_file(name, exec, desktop_id):
     desktop_file = (
-        LOCAL_SHARE
-        / "applications"
-        / f"net.local.dotfiles.{desktop_id}.desktop"
+        LOCAL_SHARE / "applications" / f"net.local.dotfiles.{desktop_id}.desktop"
     )
     desktop_content = f"""[Desktop Entry]
 Exec={exec}
@@ -245,16 +243,14 @@ async def configure_kde(hostname, dotfiles):
         for unique_id in unique_ids
     }
     if applications_dir.exists():
-        for desktop_file in applications_dir.glob(
-            "net.local.dotfiles.*.desktop"
-        ):
+        for desktop_file in applications_dir.glob("net.local.dotfiles.*.desktop"):
             if desktop_file not in expected_files:
                 desktop_file.unlink()
 
 
 async def main(args):
     if not shutil.which("plasmashell"):
-        return
+        raise errors.UnsupportedUpdate()
     hostname = host.name()
     dotfiles = fs.dotfiles()
 

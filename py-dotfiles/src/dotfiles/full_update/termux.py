@@ -2,11 +2,9 @@ import os
 import pathlib
 import shutil
 
-from dotfiles import fs, process
+from dotfiles import errors, fs, process
 
-SSHD_CONFIG = pathlib.Path(
-    "/data/data/com.termux/files/usr/etc/ssh/sshd_config"
-)
+SSHD_CONFIG = pathlib.Path("/data/data/com.termux/files/usr/etc/ssh/sshd_config")
 SSHD_CONFIG_TEXT = """PrintMotd no
 PasswordAuthentication no
 Subsystem sftp /data/data/com.termux/files/usr/libexec/sftp-server
@@ -15,7 +13,7 @@ Subsystem sftp /data/data/com.termux/files/usr/libexec/sftp-server
 
 async def main(args):
     if not shutil.which("termux-info"):
-        return
+        raise errors.UnsupportedUpdate()
 
     home = pathlib.Path.home()
     dotfiles = fs.dotfiles()

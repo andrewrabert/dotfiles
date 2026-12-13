@@ -1,7 +1,7 @@
 import pathlib
 import shutil
 
-from dotfiles import fs, host, process
+from dotfiles import errors, fs, host, process
 
 
 async def main(args):
@@ -10,6 +10,7 @@ async def main(args):
         fs.delete(home / ".zshenv")
         fs.delete(home / ".zshrc")
         fs.delete(home / ".zlogin")
+        raise errors.UnsupportedUpdate()
     else:
         dotfiles = fs.dotfiles()
         fs.link(home / ".zshenv", dotfiles / "zsh/.zshenv")

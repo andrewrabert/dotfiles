@@ -2,7 +2,7 @@ import os
 import pathlib
 import shutil
 
-from dotfiles import fs, process
+from dotfiles import errors, fs, process
 
 
 async def main(args):
@@ -12,7 +12,7 @@ async def main(args):
         fs.delete(target)
         fs.delete(home / ".cache/nvim")
         fs.delete(home / ".local/share/nvim")
-        return
+        raise errors.UnsupportedUpdate()
 
     source = fs.dotfiles() / "nvim"
     if os.path.realpath(target) != str(source):

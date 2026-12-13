@@ -3,7 +3,7 @@ import pathlib
 import platform
 import shutil
 
-from dotfiles import fs, process
+from dotfiles import errors, fs, process
 
 REPO_URL = "https://github.com/google/jpegli.git"
 BREW_DEPS = ["giflib", "jpeg-turbo", "libpng", "openexr", "zlib"]
@@ -37,7 +37,7 @@ async def cpu_count():
 
 async def main(args):
     if platform.system() != "Darwin":
-        return
+        raise errors.UnsupportedUpdate()
 
     home = pathlib.Path.home()
     install_dir = home / ".local/share/jpegli"

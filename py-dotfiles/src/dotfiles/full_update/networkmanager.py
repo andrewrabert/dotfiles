@@ -4,7 +4,7 @@ import pathlib
 import pwd
 import shutil
 
-from dotfiles import fs, process
+from dotfiles import errors, fs, process
 
 TARGET_DIR = pathlib.Path("/etc/NetworkManager/dispatcher.d")
 
@@ -18,7 +18,7 @@ def owner(path):
 
 async def main(args):
     if not shutil.which("nmcli"):
-        return
+        raise errors.UnsupportedUpdate()
 
     source_dir = fs.dotfiles() / "networkmanager/dispatcher.d"
     for source_file in sorted(source_dir.glob("*")):

@@ -4,7 +4,7 @@ import shutil
 import sys
 import tempfile
 
-from dotfiles import fs, process
+from dotfiles import errors, fs, process
 
 HELP = """usage:
     -f, --force     force installation
@@ -53,7 +53,7 @@ async def main(args):
             raise SystemExit(1)
 
     if not force and not shutil.which("rustup"):
-        return
+        raise errors.UnsupportedUpdate()
 
     env = {**os.environ}
     if not shutil.which("rustup"):
@@ -90,14 +90,10 @@ async def main(args):
     lines = result.stdout.decode().splitlines()
     if not any(line.startswith("rust-analyzer-") for line in lines):
         print("Installing component: rust-analyzer")
-        await process.run(
-            "rustup", "component", "add", "rust-analyzer", env=env
-        )
+        await process.run("rustup", "component", "add", "rust-analyzer", env=env)
     await process.run("rustup", "update", env=env)
 
-    cargo_home = pathlib.Path(
-        env.get("CARGO_HOME") or pathlib.Path.home() / ".cargo"
-    )
+    cargo_home = pathlib.Path(env.get("CARGO_HOME") or pathlib.Path.home() / ".cargo")
     cargo_config = cargo_home / "config.toml"
     cargo_config_source = fs.dotfiles() / "cargo/config.toml"
     cargo_home.mkdir(parents=True, exist_ok=True)

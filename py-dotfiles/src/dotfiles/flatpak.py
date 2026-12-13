@@ -16,9 +16,7 @@ class Flatpak:
         if result.returncode:
             return set()
         return {
-            line.strip()
-            for line in result.stdout.decode().splitlines()
-            if line.strip()
+            line.strip() for line in result.stdout.decode().splitlines() if line.strip()
         }
 
     @staticmethod
@@ -57,12 +55,8 @@ class Flatpak:
 
     @staticmethod
     async def override_filesystem(app, path):
-        await process.run(
-            "flatpak", "override", "--user", app, f"--filesystem={path}"
-        )
+        await process.run("flatpak", "override", "--user", app, f"--filesystem={path}")
 
     @staticmethod
     async def override_socket(app, socket):
-        await process.run(
-            "flatpak", "override", "--user", app, f"--socket={socket}"
-        )
+        await process.run("flatpak", "override", "--user", app, f"--socket={socket}")

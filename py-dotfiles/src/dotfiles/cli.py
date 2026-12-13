@@ -18,9 +18,7 @@ def main():
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     subparsers.add_parser("kde", help="configure KDE Plasma")
-    subparsers.add_parser(
-        "kde-color-schemes", help="generate per-app titlebar colors"
-    )
+    subparsers.add_parser("kde-color-schemes", help="generate per-app titlebar colors")
     subparsers.add_parser("krita", help="launch krita without splash")
     subparsers.add_parser(
         "link-bin", help="link dotfiles scripts into the dotfiles bin"
@@ -28,9 +26,7 @@ def main():
     subparsers.add_parser("macos", help="install expected homebrew packages")
     subparsers.add_parser("syncthing", help="write .stignore includes")
 
-    update_parser = subparsers.add_parser(
-        "update", help="run every full-update script"
-    )
+    update_parser = subparsers.add_parser("update", help="run every full-update script")
     update_parser.add_argument(
         "--skip",
         action="append",
@@ -38,9 +34,7 @@ def main():
         metavar="NAME",
         help="skip script by name (can be repeated)",
     )
-    update_parser.add_argument(
-        "script", nargs="?", help="run only this script"
-    )
+    update_parser.add_argument("script", nargs="?", help="run only this script")
     update_parser.add_argument(
         "script_args",
         nargs=argparse.REMAINDER,
@@ -70,9 +64,9 @@ def main():
             case "syncthing":
                 asyncio.run(syncthing.main([]))
             case "update":
-                asyncio.run(
-                    update.main(args.skip, args.script, args.script_args)
-                )
+                asyncio.run(update.main(args.skip, args.script, args.script_args))
+    except errors.UnsupportedUpdate:
+        pass
     except (errors.ProcessError, errors.UserError) as e:
         print(f"error: {e}", file=sys.stderr)
         sys.exit(1)

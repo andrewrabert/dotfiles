@@ -1,7 +1,7 @@
 import shutil
 import sys
 
-from dotfiles import process
+from dotfiles import errors, process
 
 HELP = """usage:
     -f, --force     install/update pi coding agent with npm
@@ -19,6 +19,9 @@ async def main(args):
         else:
             print("error: unknown argument(s)", file=sys.stderr)
             raise SystemExit(1)
+
+    if not force and not shutil.which("pi"):
+        raise errors.UnsupportedUpdate()
 
     if force:
         print("Updating pi coding agent...", flush=True)

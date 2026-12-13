@@ -1,12 +1,12 @@
 import os
 import pathlib
 
-from dotfiles import fs, host, process
+from dotfiles import errors, fs, host, process
 
 
 async def main(args):
     if host.name() != "sol":
-        return
+        raise errors.UnsupportedUpdate()
 
     home = pathlib.Path.home()
     target = home / ".config/systemd"

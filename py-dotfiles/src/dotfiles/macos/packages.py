@@ -1,6 +1,8 @@
 import platform
 import shutil
 
+from dotfiles import errors
+
 from . import homebrew
 
 EXPECTED_PACKAGES = {
@@ -54,7 +56,7 @@ EXPECTED_PACKAGES = {
 
 async def main(args):
     if platform.system() != "Darwin":
-        return
+        raise errors.UnsupportedUpdate()
     installed = await homebrew.Homebrew.get_installed()
     expected = EXPECTED_PACKAGES.copy()
 

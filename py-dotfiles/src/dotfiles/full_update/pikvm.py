@@ -1,6 +1,6 @@
 import os
 
-from dotfiles import process
+from dotfiles import errors, process
 
 BLUE = "\033[0;34m"
 RED = "\033[0;31m"
@@ -9,7 +9,7 @@ NC = "\033[0m"
 
 async def main(args):
     if os.environ.get("HOST_DOTFILES", "") != "pikvm":
-        return
+        raise errors.UnsupportedUpdate()
 
     print(f"{BLUE}==> Updating all installed packages...{NC}", flush=True)
     await process.run("pacman", "-Syu", "--noconfirm", check=False)
@@ -33,9 +33,7 @@ async def main(args):
         f"{BLUE}==> Checking if all installed packages are cached...{NC}",
         flush=True,
     )
-    result = await process.run(
-        "pacman", "-Qq", check=False, stdout=process.PIPE
-    )
+    result = await process.run("pacman", "-Qq", check=False, stdout=process.PIPE)
     packages = result.stdout.decode().split()
     result = await process.run(
         "pacman",
@@ -50,9 +48,7 @@ async def main(args):
         print("All packages cached")
     else:
         print(f"{RED}Some packages not cached, downloading...{NC}", flush=True)
-        result = await process.run(
-            "pacman", "-Qq", check=False, stdout=process.PIPE
-        )
+        result = await process.run("pacman", "-Qq", check=False, stdout=process.PIPE)
         await process.run(
             "pacman",
             "-Sw",

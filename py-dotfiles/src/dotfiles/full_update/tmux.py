@@ -2,13 +2,14 @@ import os
 import pathlib
 import shutil
 
-from dotfiles import fs
+from dotfiles import errors, fs
 
 
 async def main(args):
     target = pathlib.Path.home() / ".tmux.conf"
     if not shutil.which("tmux"):
         fs.delete(target)
+        raise errors.UnsupportedUpdate()
     else:
         source = fs.dotfiles() / "tmux/.tmux.conf"
         if os.path.realpath(target) != str(source):

@@ -1,13 +1,13 @@
 import shutil
 
-from dotfiles import process
+from dotfiles import errors, process
 
 FLATHUB_URL = "https://flathub.org/repo/flathub.flatpakrepo"
 
 
 async def main(args):
     if not shutil.which("flatpak"):
-        return
+        raise errors.UnsupportedUpdate()
 
     for install_type in ("--user", "--system"):
         print(f"flatak: {install_type}", flush=True)
@@ -20,9 +20,7 @@ async def main(args):
             FLATHUB_URL,
             check=False,
         )
-        await process.run(
-            "flatpak", "update", install_type, "--assumeyes", check=False
-        )
+        await process.run("flatpak", "update", install_type, "--assumeyes", check=False)
         # flatpak repair --user
         await process.run(
             "flatpak",

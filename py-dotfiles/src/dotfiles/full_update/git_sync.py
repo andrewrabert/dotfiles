@@ -1,8 +1,10 @@
 import shutil
 
-from dotfiles import process
+from dotfiles import errors, process
 
 
 async def main(args):
-    if shutil.which("git-sync"):
-        await process.run("git-sync", "--build-cache")
+    if not shutil.which("git-sync"):
+        raise errors.UnsupportedUpdate()
+
+    await process.run("git-sync", "--build-cache")

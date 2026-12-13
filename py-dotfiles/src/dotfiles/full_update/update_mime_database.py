@@ -3,7 +3,7 @@ import pathlib
 import shutil
 import sys
 
-from dotfiles import fs, process
+from dotfiles import errors, fs, process
 
 
 async def main(args):
@@ -27,3 +27,4 @@ async def main(args):
     else:
         fs.delete(mimeapps)
         fs.delete(mime_dir)
+        raise errors.UnsupportedUpdate()

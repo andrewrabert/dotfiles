@@ -3,7 +3,7 @@ import pathlib
 import platform
 import shutil
 
-from dotfiles import fs
+from dotfiles import errors, fs
 
 MACOS_APP = pathlib.Path("/Applications/Ghostty.app")
 
@@ -14,8 +14,7 @@ async def main(args):
 
     if darwin:
         target = (
-            pathlib.Path.home()
-            / "Library/Application Support/com.mitchellh.ghostty"
+            pathlib.Path.home() / "Library/Application Support/com.mitchellh.ghostty"
         )
         installed = MACOS_APP.is_dir()
     else:
@@ -24,7 +23,7 @@ async def main(args):
 
     if not installed:
         fs.delete(target)
-        return
+        raise errors.UnsupportedUpdate()
 
     if os.path.realpath(target) != str(source):
         print("Linking configuration ...")

@@ -2,7 +2,7 @@ import re
 import shutil
 import sys
 
-from dotfiles import process
+from dotfiles import errors, process
 
 HELP = """usage:
     --rebase        rebase to newest Fedora version if available
@@ -30,7 +30,7 @@ async def main(args):
             raise SystemExit(1)
 
     if not shutil.which("rpm-ostree"):
-        return
+        raise errors.UnsupportedUpdate()
 
     current = int(version_id())
     result = await process.run(

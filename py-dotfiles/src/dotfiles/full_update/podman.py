@@ -2,12 +2,12 @@ import os
 import pathlib
 import shutil
 
-from dotfiles import fs
+from dotfiles import errors, fs
 
 
 async def main(args):
     if not shutil.which("podman"):
-        return
+        raise errors.UnsupportedUpdate()
 
     source = fs.dotfiles() / "podman/registries.conf"
     config_dir = pathlib.Path.home() / ".config/containers"

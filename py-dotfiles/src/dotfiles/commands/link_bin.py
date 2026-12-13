@@ -30,9 +30,7 @@ def installed_commands(dest):
         if not directory.is_dir() or directory == dest:
             continue
         commands.update(
-            path.name
-            for path in directory.iterdir()
-            if is_executable_file(path)
+            path.name for path in directory.iterdir() if is_executable_file(path)
         )
     return commands
 

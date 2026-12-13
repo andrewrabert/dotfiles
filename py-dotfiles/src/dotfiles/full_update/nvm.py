@@ -2,7 +2,7 @@ import os
 import pathlib
 import sys
 
-from dotfiles import process
+from dotfiles import errors, process
 
 HELP = """usage:
     -f, --force     force installation
@@ -34,7 +34,7 @@ async def main(args):
     install_dir = data_dir / "nvm"
 
     if not force and not install_dir.is_dir():
-        return
+        raise errors.UnsupportedUpdate()
 
     if not install_dir.is_dir():
         data_dir.mkdir(parents=True, exist_ok=True)

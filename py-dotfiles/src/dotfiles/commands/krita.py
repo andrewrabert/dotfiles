@@ -1,7 +1,7 @@
 import pathlib
 import shutil
 
-from dotfiles import xdg
+from dotfiles import errors, xdg
 
 FLATPAK_EXPORTS = [
     xdg.data_home() / "flatpak/exports/share/applications",
@@ -35,9 +35,7 @@ async def main(args):
             main_desktop = exports / f"{WMCLASS}.desktop"
             if not main_desktop.is_file():
                 continue
-            sources.extend(
-                [main_desktop, *exports.glob(f"{WMCLASS}.*.desktop")]
-            )
+            sources.extend([main_desktop, *exports.glob(f"{WMCLASS}.*.desktop")])
 
     changed = 0
 
@@ -55,7 +53,7 @@ async def main(args):
             changed += 1
 
     if USER_APPS.is_dir():
-        source_names = set(src.name for src in sources)
+        source_names = {src.name for src in sources}
         for dst in [
             USER_APPS / f"{WMCLASS}.desktop",
             *USER_APPS.glob(f"{WMCLASS}.*.desktop"),
@@ -66,6 +64,9 @@ async def main(args):
                     changed += 1
                 except FileNotFoundError:
                     pass
+
+    if not sources and not changed:
+        raise errors.UnsupportedUpdate()
 
     if changed:
         print(f"updated {changed} krita desktop files")
