@@ -11,8 +11,8 @@ YELLOW = "\033[1;33m"
 RESET = "\033[0m"
 
 KEY_ID = "952DF315E396E06A"
-YAY_URL = "https://aur.archlinux.org/cgit/aur.git/snapshot/yay.tar.gz"
-YAY_INSTALL = pathlib.Path("/tmp/yay-install")
+PARU_URL = "https://aur.archlinux.org/cgit/aur.git/snapshot/paru.tar.gz"
+PARU_INSTALL = pathlib.Path("/tmp/paru-install")
 
 
 def log(message):
@@ -58,16 +58,16 @@ async def main(args):
         )
         await process.run("sudo", "pacman-key", "--lsign-key", KEY_ID, env=env)
 
-    if not shutil.which("yay"):
-        YAY_INSTALL.mkdir()
+    if not shutil.which("paru"):
+        PARU_INSTALL.mkdir()
         try:
             result = await process.run(
-                "curl", YAY_URL, env=env, stdout=process.PIPE
+                "curl", PARU_URL, env=env, stdout=process.PIPE
             )
             await process.run(
                 "tar",
                 "-zxv",
-                cwd=YAY_INSTALL,
+                cwd=PARU_INSTALL,
                 env=env,
                 stdin=result.stdout,
             )
@@ -76,20 +76,20 @@ async def main(args):
                 "-s",
                 "--install",
                 "--noconfirm",
-                cwd=YAY_INSTALL / "yay",
+                cwd=PARU_INSTALL / "paru",
                 env=env,
             )
         finally:
-            fs.delete(YAY_INSTALL)
+            fs.delete(PARU_INSTALL)
 
     log("Updating repository packages")
     await process.run("sudo", "pacman", "-Syu", "--noconfirm", env=env)
 
     # Check for AUR updates
-    if shutil.which("yay"):
+    if shutil.which("paru"):
         log("Checking for AUR updates")
         result = await process.run(
-            "yay",
+            "paru",
             "-Qua",
             check=False,
             env=env,
@@ -103,7 +103,7 @@ async def main(args):
             if update_aur:
                 log(f"Updating {aur_updates} AUR packages")
                 await process.run(
-                    "yay", "-Sua", "--noconfirm", "--devel", env=env
+                    "paru", "-Sua", "--noconfirm", "--devel", env=env
                 )
             else:
                 warn(

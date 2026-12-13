@@ -7,8 +7,8 @@ update:
   pacman_config: pacman              # ~/.config/pacman links here
   trusted_keys:
     - {id: 952DF315E396E06A, file: /etc/pacman.d/ar.asc}   # added and locally signed
-  aur_helper: yay                    # built from the AUR if missing
-  aur_updates: on_request            # listed every run; applied only with --aur (yay -Sua --devel)
+  aur_helper: paru                   # built from the AUR if missing
+  aur_updates: on_request            # listed every run; applied only with --aur (paru -Sua --devel)
   refresh_file_database: true        # pkgfile --update
   package_cache:
     keep: 3
@@ -221,7 +221,7 @@ roles:
       - wine
       - wireshark-qt
       - xboxdrv
-      - yay
+      - paru
     package_dependencies:
       docker:
         - btrfs-progs

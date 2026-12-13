@@ -141,12 +141,17 @@ async def run_external(script, args=()):
 
 
 async def run_named(name, args=()):
+    externals = [
+        directory / name
+        for directory in script_dirs()
+        if (directory / name).is_file()
+    ]
+    if name not in SCRIPTS and not externals:
+        raise errors.UserError(f"unknown update script: {name}")
     if name in SCRIPTS:
         await run_script(name, args)
-    for directory in script_dirs():
-        script = directory / name
-        if script.is_file():
-            await run_external(script, args)
+    for script in externals:
+        await run_external(script, args)
 
 
 async def run_all(directory, skip):

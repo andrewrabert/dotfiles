@@ -1,0 +1,178 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.14"
+# dependencies = [
+#     "pydantic",
+#     "pydantic-settings",
+#     "unidiff",
+# ]
+# ///
+"""Print every Rust comment that starts on a line added between two revisions."""
+
+import asyncio
+import io
+import pathlib
+import tarfile
+import tempfile
+
+import pydantic
+import pydantic_settings
+import unidiff
+
+RUST_FILES = "*.rs"
+COMMENT_RULE = (
+    "{id: comment, language: rust,"
+    " rule: {any: [{kind: line_comment}, {kind: block_comment}]}}"
+)
+
+
+class CommandError(Exception):
+    def __init__(self, args: tuple[str, ...], returncode: int, stderr: bytes):
+        super().__init__(
+            f"{args[0]} exited {returncode}: {stderr.decode(errors='replace').strip()}"
+        )
+
+
+class Comment(pydantic.BaseModel):
+    """One comment as ast-grep reports it, with a 1-based line."""
+
+    model_config = pydantic.ConfigDict(str_strip_whitespace=True)
+
+    file: pathlib.Path
+    line: int = pydantic.Field(
+        validation_alias=pydantic.AliasPath("range", "start", "line")
+    )
+    text: str
+
+    @pydantic.field_validator("line")
+    @classmethod
+    def _one_based(cls, line: int) -> int:
+        return line + 1
+
+
+class Git:
+    @staticmethod
+    async def _output(*args: str) -> bytes:
+        process = await asyncio.create_subprocess_exec(
+            "git",
+            *args,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        stdout, stderr = await process.communicate()
+        if process.returncode:
+            raise CommandError(("git", *args), process.returncode, stderr)
+        return stdout
+
+    @classmethod
+    async def toplevel(cls) -> pathlib.Path:
+        return pathlib.Path(
+            (await cls._output("rev-parse", "--show-toplevel"))
+            .decode()
+            .strip()
+        )
+
+    @classmethod
+    async def added_lines(
+        cls, repo: pathlib.Path, base: str, target: str
+    ) -> dict[pathlib.Path, set[int]]:
+        """The lines each added or modified Rust file gains from base to target."""
+        diff = await cls._output(
+            "-C",
+            str(repo),
+            "diff",
+            "-U0",
+            "--diff-filter=AM",
+            base,
+            target,
+            "--",
+            RUST_FILES,
+        )
+        return {
+            pathlib.Path(patched.path): {
+                number
+                for hunk in patched
+                for line in hunk
+                if line.is_added
+                and (number := line.target_line_no) is not None
+            }
+            for patched in unidiff.PatchSet(diff.decode())
+        }
+
+    @classmethod
+    async def extract(
+        cls,
+        repo: pathlib.Path,
+        target: str,
+        paths: list[pathlib.Path],
+        into: pathlib.Path,
+    ) -> None:
+        """Write paths as they are at target under into."""
+        archive = await cls._output(
+            "-C",
+            str(repo),
+            "archive",
+            "--format=tar",
+            target,
+            "--",
+            *map(str, paths),
+        )
+        with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+            tar.extractall(into, filter="data")
+
+
+class AstGrep:
+    @staticmethod
+    async def comments(
+        root: pathlib.Path, paths: list[pathlib.Path]
+    ) -> list[Comment]:
+        args = (
+            "ast-grep",
+            "scan",
+            "--json=stream",
+            "--inline-rules",
+            COMMENT_RULE,
+            *map(str, paths),
+        )
+        process = await asyncio.create_subprocess_exec(
+            *args,
+            cwd=root,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        stdout, stderr = await process.communicate()
+        if process.returncode:
+            raise CommandError(args, process.returncode, stderr)
+        return [
+            Comment.model_validate_json(line) for line in stdout.splitlines()
+        ]
+
+
+class Cli(pydantic_settings.BaseSettings):
+    """Print every Rust comment that starts on a line added between BASE and TARGET."""
+
+    model_config = pydantic_settings.SettingsConfigDict(cli_parse_args=True)
+
+    base: pydantic_settings.CliPositionalArg[str] = "HEAD~1"
+    target: pydantic_settings.CliPositionalArg[str] = "HEAD"
+
+    async def cli_cmd(self) -> None:
+        repo = await Git.toplevel()
+        added = await Git.added_lines(
+            repo=repo, base=self.base, target=self.target
+        )
+        if not added:
+            return
+        with tempfile.TemporaryDirectory() as tree:
+            root = pathlib.Path(tree)
+            await Git.extract(
+                repo=repo, target=self.target, paths=list(added), into=root
+            )
+            comments = await AstGrep.comments(root=root, paths=list(added))
+        for comment in sorted(comments, key=lambda c: (c.file, c.line)):
+            if comment.line in added[comment.file]:
+                print(f"{comment.file}:{comment.line}: {comment.text}")
+
+
+if __name__ == "__main__":
+    pydantic_settings.CliApp.run(Cli)

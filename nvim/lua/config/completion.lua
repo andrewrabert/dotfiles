@@ -1,7 +1,7 @@
 -- Native completion: a language server drives the menu in buffers it attaches
 -- to, and 'autocomplete' offers buffer words everywhere else
 
-vim.o.completeopt = "menuone,noinsert,popup,fuzzy"
+vim.o.completeopt = { "menuone", "noinsert", "popup", "fuzzy" }
 vim.o.autocomplete = true
 
 -- Servers are only asked after their own trigger characters ("." and the

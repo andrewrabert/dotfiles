@@ -7,14 +7,9 @@ end
 
 local colorscheme = "base16-default-dark"
 
-vim.g.tinted_italic = 0
-vim.g.tinted_strikethrough = 0
-if vim.env.BASE16_THEME or is_tmux() or is_ssh() then
-	vim.o.termguicolors = false
-	vim.g.tinted_colorspace = 256
-else
-	vim.o.termguicolors = true
-end
+-- Use the terminal's ANSI palette (tinted-shell slots 0-21) instead of hex
+local ansi = vim.env.BASE16_THEME ~= nil or is_tmux() or is_ssh()
+vim.o.termguicolors = not ansi
 
 local base16_path = vim.fs.normalize("~/.base16_theme")
 if vim.fn.filereadable(base16_path) == 1 then
@@ -23,8 +18,34 @@ if vim.fn.filereadable(base16_path) == 1 then
 		colorscheme = vim.fn.fnamemodify(base16_path_resolved, ":t:r")
 	end
 end
-vim.cmd.colorscheme(colorscheme)
 
-vim.api.nvim_set_hl(0, "DiagnosticDeprecated", {
-	ctermbg = 17,
+-- tinted-nvim has no global italic/strikethrough switch, so strip them from
+-- every group after a scheme loads
+vim.api.nvim_create_autocmd("ColorScheme", {
+	group = vim.api.nvim_create_augroup("tinted_overrides", {}),
+	callback = function()
+		for name, hl in pairs(vim.api.nvim_get_hl(0, {})) do
+			local cterm = hl.cterm or {}
+			if hl.italic or hl.strikethrough or cterm.italic or cterm.strikethrough then
+				hl.italic = nil
+				hl.strikethrough = nil
+				cterm.italic = nil
+				cterm.strikethrough = nil
+				vim.api.nvim_set_hl(0, name, hl)
+			end
+		end
+		vim.api.nvim_set_hl(0, "DiagnosticDeprecated", {
+			ctermbg = 17,
+		})
+	end,
+})
+
+require("tinted-nvim").setup({
+	default_scheme = colorscheme,
+	capabilities = {
+		truecolor = not ansi,
+	},
+	styles = {
+		comments = { italic = false },
+	},
 })

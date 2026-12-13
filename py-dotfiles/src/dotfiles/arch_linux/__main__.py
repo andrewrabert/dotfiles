@@ -242,7 +242,7 @@ if HOSTNAME in ("mars", "phobos"):
             "wine",
             "wireshark-qt",
             "xboxdrv",
-            "yay",
+            "paru",
         }
     )
 

@@ -17,7 +17,7 @@ vim.api.nvim_create_user_command("PackSync", function()
 end, {})
 
 vim.pack.add({
-	"https://github.com/tinted-theming/tinted-vim",
+	"https://github.com/tinted-theming/tinted-nvim",
 	"https://github.com/ibhagwan/fzf-lua",
 	{ src = "https://github.com/andrewrabert/yazi.nvim", version = "feature/remove-plenary-dependency" },
 })
