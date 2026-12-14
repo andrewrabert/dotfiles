@@ -24,8 +24,8 @@ def warn(message):
 
 
 async def install_paru(env):
-    log("Updating repository packages")
-    await process.run("sudo", "pacman", "-Syu", "--noconfirm", env=env)
+    log("Syncing package databases")
+    await process.run("sudo", "pacman", "-Sy", env=env)
 
     result = await process.run(
         "pacman",
