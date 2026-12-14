@@ -23,6 +23,51 @@ def warn(message):
     print(f"{YELLOW}{message}{RESET}", flush=True)
 
 
+async def install_paru(env):
+    log("Updating repository packages")
+    await process.run("sudo", "pacman", "-Syu", "--noconfirm", env=env)
+
+    result = await process.run(
+        "pacman",
+        "-Si",
+        "paru",
+        check=False,
+        env=env,
+        stdout=process.DEVNULL,
+        stderr=process.DEVNULL,
+    )
+    if not result.returncode:
+        log("Installing paru from repositories")
+        await process.run(
+            "sudo", "pacman", "-S", "--needed", "--noconfirm", "paru", env=env
+        )
+        return
+
+    log("Building paru from AUR")
+    PARU_INSTALL.mkdir()
+    try:
+        result = await process.run(
+            "curl", PARU_URL, env=env, stdout=process.PIPE
+        )
+        await process.run(
+            "tar",
+            "-zxv",
+            cwd=PARU_INSTALL,
+            env=env,
+            stdin=result.stdout,
+        )
+        await process.run(
+            "makepkg",
+            "-s",
+            "--install",
+            "--noconfirm",
+            cwd=PARU_INSTALL / "paru",
+            env=env,
+        )
+    finally:
+        fs.delete(PARU_INSTALL)
+
+
 async def main(args):
     if not shutil.which("pacman"):
         raise errors.UnsupportedUpdate()
@@ -59,28 +104,7 @@ async def main(args):
         await process.run("sudo", "pacman-key", "--lsign-key", KEY_ID, env=env)
 
     if not shutil.which("paru"):
-        PARU_INSTALL.mkdir()
-        try:
-            result = await process.run(
-                "curl", PARU_URL, env=env, stdout=process.PIPE
-            )
-            await process.run(
-                "tar",
-                "-zxv",
-                cwd=PARU_INSTALL,
-                env=env,
-                stdin=result.stdout,
-            )
-            await process.run(
-                "makepkg",
-                "-s",
-                "--install",
-                "--noconfirm",
-                cwd=PARU_INSTALL / "paru",
-                env=env,
-            )
-        finally:
-            fs.delete(PARU_INSTALL)
+        await install_paru(env)
 
     log("Updating repository packages")
     await process.run("sudo", "pacman", "-Syu", "--noconfirm", env=env)
