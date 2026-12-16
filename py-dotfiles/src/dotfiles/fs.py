@@ -5,16 +5,13 @@ import platform
 import shutil
 import tempfile
 
-from dotfiles import errors, xdg
+from dotfiles import _source, errors, xdg
 
 EXECUTABLE = 0o755
 
 
 def dotfiles():
-    value = os.environ.get("DOTFILES")
-    if not value:
-        raise errors.UserError("DOTFILES is not set")
-    return pathlib.Path(value)
+    return _source.DOTFILES
 
 
 def dotfiles_local():

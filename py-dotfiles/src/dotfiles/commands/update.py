@@ -1,12 +1,14 @@
 import contextlib
+import fnmatch
 import importlib
 import io
 import os
 import pathlib
+import pkgutil
 import socket
 import sys
 
-from dotfiles import errors, process
+from dotfiles import errors, plugins, process
 
 YELLOW = "\033[1;33m"
 RESET_COLOR = "\033[0m"
@@ -84,12 +86,49 @@ async def resolve_host():
     return name
 
 
-def script_dirs():
-    return [
-        pathlib.Path(os.environ[name]) / "full-update"
-        for name in sorted(os.environ)
-        if name.startswith("DOTFILES_")
-    ]
+class Step:
+    """One update step, named plugin/step: dotfiles/60-zsh for SCRIPTS, private/60-git for a plugin."""
+
+    def __init__(self, plugin, name, run):
+        self.plugin = plugin
+        self.name = name
+        self.run = run
+
+    @property
+    def path(self):
+        return f"{self.plugin}/{self.name}"
+
+    @classmethod
+    def builtin(cls, name):
+        async def run(args):
+            module, function = SCRIPTS[name].split(":")
+            await getattr(importlib.import_module(module), function)(args)
+
+        return cls(plugin="dotfiles", name=name, run=run)
+
+    @classmethod
+    def all(cls, host):
+        """Every step, in the order `dotfiles update` runs them: SCRIPTS first, then each plugin's STEPS."""
+        steps = [
+            cls.builtin(name)
+            for name in sorted(
+                SCRIPTS, key=lambda name: (name != DOTFILES_SCRIPT, name)
+            )
+        ]
+        for plugin in sorted(
+            pkgutil.iter_modules(plugins.__path__),
+            key=lambda plugin: plugin.name,
+        ):
+            package = importlib.import_module(
+                f"{plugins.__name__}.{plugin.name}"
+            )
+            steps.extend(
+                cls(plugin=plugin.name, name=name, run=run)
+                for name, run in sorted(package.STEPS.items())
+            )
+        if host == PIKVM:
+            steps = [step for step in steps if step.name in PIKVM_SCRIPTS]
+        return steps
 
 
 def is_read_only_root():
@@ -183,114 +222,46 @@ def script_output(key):
         process.BEFORE_RUN.reset(token)
 
 
-async def run_script(key, args=()):
-    module, name = SCRIPTS[key].split(":")
-    function = getattr(importlib.import_module(module), name)
-    with script_output(key):
-        await function(list(args))
-
-
-async def run_external(script, args=()):
-    announce(f"Running {script.name} ...")
-    await process.run(script, *args, env=os.environ)
-
-
-async def run_named(name, args=()):
-    externals = [
-        directory / name
-        for directory in script_dirs()
-        if (directory / name).is_file()
-    ]
-    if name not in SCRIPTS and not externals:
-        raise errors.UserError(f"unknown update script: {name}")
-    if name in SCRIPTS:
-        await run_script(name, args)
-    for script in externals:
-        await run_external(script, args)
-
-
-async def run_all(directory, skip):
-    if not directory.is_dir():
-        return
-    refresh = directory / DOTFILES_SCRIPT
-    if refresh.is_file():
-        if DOTFILES_SCRIPT in skip:
-            announce(f"Skipping {DOTFILES_SCRIPT}")
-        else:
-            await run_external(refresh, ["--system"])
-    names = sorted(
-        path.name
-        for path in directory.iterdir()
-        if not path.name.startswith(".")
-    )
-    for name in names:
-        if name == DOTFILES_SCRIPT:
-            continue
-        if name in skip:
-            announce(f"Skipping {name}")
-            continue
-        script = directory / name
-        if script.is_file():
-            await run_external(script)
-
-
-async def run_builtin(skip):
-    if DOTFILES_SCRIPT in skip:
-        announce(f"Skipping {DOTFILES_SCRIPT}")
-    else:
-        await run_script(DOTFILES_SCRIPT, ["--system"])
-    for name in sorted(SCRIPTS):
-        if name == DOTFILES_SCRIPT:
-            continue
-        if name in skip:
-            announce(f"Skipping {name}")
-            continue
-        await run_script(name)
+async def run_step(step, args=()):
+    with script_output(step.path):
+        await step.run(list(args))
 
 
 async def list_steps(skip):
-    """Print each step `dotfiles update` would run, in order, with where it comes from."""
-    host = await resolve_host()
-    steps = []
-    if host == PIKVM:
-        steps.extend((name, SCRIPTS[name]) for name in PIKVM_SCRIPTS)
-    else:
-        builtin = sorted(
-            SCRIPTS, key=lambda name: (name != DOTFILES_SCRIPT, name)
-        )
-        steps.extend((name, SCRIPTS[name]) for name in builtin)
-        for directory in script_dirs():
-            if not directory.is_dir():
-                continue
-            names = sorted(
-                (
-                    path.name
-                    for path in directory.iterdir()
-                    if not path.name.startswith(".") and path.is_file()
-                ),
-                key=lambda name: (name != DOTFILES_SCRIPT, name),
-            )
-            steps.extend((name, str(directory / name)) for name in names)
-    steps = [(name, source) for name, source in steps if name not in skip]
-    width = max((len(name) for name, _ in steps), default=0)
-    for name, source in steps:
-        print(f"{name:<{width}}  {source}")
+    """Print the path of each step `dotfiles update` would run, in order."""
+    for step in Step.all(await resolve_host()):
+        if not any(
+            fnmatch.fnmatchcase(step.path, skipped) for skipped in skip
+        ):
+            print(step.path)
 
 
-async def main(skip, script, script_args):
+async def main(skip, pattern, script_args):
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(line_buffering=True)
     host = await resolve_host()
     setup_environment(host)
     root = writable_root() if host == PIKVM else contextlib.nullcontext()
     async with root:
-        if script is not None:
-            script = pathlib.Path(script).name
-            await run_named(script, script_args)
-        elif host == PIKVM:
-            for name in PIKVM_SCRIPTS:
-                await run_named(name)
-        else:
-            await run_builtin(skip)
-            for directory in script_dirs():
-                await run_all(directory, skip)
+        steps = Step.all(host)
+        if pattern is not None:
+            steps = [
+                step
+                for step in steps
+                if fnmatch.fnmatchcase(step.path, pattern)
+            ]
+            if not steps:
+                raise errors.UserError(f"no update step matches {pattern}")
+        for step in steps:
+            if any(
+                fnmatch.fnmatchcase(step.path, skipped) for skipped in skip
+            ):
+                announce(f"Skipping {step.path}")
+                continue
+            match pattern, step.path, host:
+                case None, "dotfiles/00-dotfiles", host if host != PIKVM:
+                    await run_step(step, ["--system"])
+                case None, _, _:
+                    await run_step(step)
+                case _:
+                    await run_step(step, script_args)

@@ -63,12 +63,14 @@ Order (first wins):
 
 Public steps are Python modules in `py-dotfiles/src/dotfiles/full_update/` (or existing dotfiles modules such as `dotfiles.arch_linux`), registered in the `SCRIPTS` dict in `py-dotfiles/src/dotfiles/commands/update.py`, keyed by step name (e.g. `"60-zsh"`) with `module:function` values. Each module exposes `async def main(args)`. `dotfiles update` runs them from `SCRIPTS`.
 
-Other repos' steps are executables in `"${DOTFILES_*}/full-update/"`: every environment variable whose name starts with `DOTFILES_` (sorted by name) adds `<value>/full-update`.
+Other repos' steps are plugins: a repo keeps a Python package in its own `py-dotfiles/` whose `__init__.py` defines `STEPS`, a dict of step name to `async def step(args)` (typically `functools.partial(module.main, REPO)` with `REPO = pathlib.Path(__file__).resolve().parent.parent`). The package is symlinked into `py-dotfiles/src/dotfiles/plugins/<name>` (gitignored); `dotfiles.plugins` always loads from the checkout's `plugins/` directory, even from a non-editable install.
 
 ```sh
-dotfiles update                  # Run every step
-dotfiles update 60-zsh           # Run one step: the SCRIPTS entry and any file of that name in ${DOTFILES_*}/full-update/
-dotfiles update --skip 60-kde    # Run every step but 60-kde
+dotfiles update -l                     # List every step as plugin/step: dotfiles/60-zsh, private/60-git
+dotfiles update                        # Run every step
+dotfiles update dotfiles/60-zsh        # Run the steps whose path matches a glob
+dotfiles update '*/60-pi'              # Both dotfiles/60-pi and private/60-pi
+dotfiles update --skip dotfiles/60-kde --skip 'private/*'   # Skip by glob
 ```
 
 **Numbering convention:**
@@ -87,7 +89,7 @@ dotfiles update --skip 60-kde    # Run every step but 60-kde
 **How it works:**
 1. Runs `00-dotfiles --system` first (git pull + non-user sync)
 2. Runs the other `SCRIPTS` steps in sorted key order
-3. Then, for each `${DOTFILES_*}/full-update/` in variable-name order: its `00-dotfiles --system` if present, then its other files in sorted order
+3. Then, for each plugin in name order: its `STEPS` in sorted key order
 
 ## non-user System Files
 
@@ -175,5 +177,5 @@ mkdir -p "${DOTFILES}/non-user/${HOST_DOTFILES}/etc/foo"
 cp /etc/foo/config "${DOTFILES}/non-user/${HOST_DOTFILES}/etc/foo/"
 
 # Sync:
-dotfiles update 00-dotfiles --system
+dotfiles update dotfiles/00-dotfiles --system
 ```

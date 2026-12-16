@@ -35,28 +35,31 @@ def main():
         "--skip",
         action="append",
         default=[],
-        metavar="NAME",
-        help="skip script by name (can be repeated)",
+        metavar="PATTERN",
+        help="skip steps whose path matches PATTERN, e.g. 'private/*' (can be repeated)",
     )
     update_parser.add_argument(
         "-l",
         "--list",
         action="store_true",
-        help="list the scripts that would run, in order, and where each comes from",
+        help="list the path of each step that would run, in order",
     )
     update_parser.add_argument(
-        "script", nargs="?", help="run only this script"
+        "script",
+        nargs="?",
+        metavar="PATTERN",
+        help="run only steps whose path matches PATTERN, e.g. 'dotfiles/60-*'",
     )
     update_parser.add_argument(
         "script_args",
         nargs=argparse.REMAINDER,
         metavar="ARG",
-        help="arguments passed to SCRIPT",
+        help="arguments passed to each matching step",
     )
 
     args = parser.parse_args()
     if args.command == "update" and args.list and args.script is not None:
-        parser.error("--list takes no SCRIPT")
+        parser.error("--list takes no PATTERN")
     try:
         match args.command:
             case "kde":
