@@ -37,7 +37,7 @@ async def install_rustup_sh(env):
         temp_file.unlink(missing_ok=True)
 
 
-async def main(args):
+async def main(repo, args):
     force = False
     rustup_sh = False
     for arg in args:
@@ -99,7 +99,7 @@ async def main(args):
         env.get("CARGO_HOME") or pathlib.Path.home() / ".cargo"
     )
     cargo_config = cargo_home / "config.toml"
-    cargo_config_source = fs.dotfiles() / "cargo/config.toml"
+    cargo_config_source = repo / "cargo/config.toml"
     cargo_home.mkdir(parents=True, exist_ok=True)
     if os.path.realpath(cargo_config) != str(cargo_config_source):
         print("Linking cargo config ...")

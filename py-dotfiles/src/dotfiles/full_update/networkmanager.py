@@ -16,11 +16,11 @@ def owner(path):
     return f"{user}:{group}"
 
 
-async def main(args):
+async def main(repo, args):
     if not shutil.which("nmcli"):
         raise errors.UnsupportedUpdate()
 
-    source_dir = fs.dotfiles() / "networkmanager/dispatcher.d"
+    source_dir = repo / "networkmanager/dispatcher.d"
     for source_file in sorted(source_dir.glob("*")):
         target_file = TARGET_DIR / source_file.name
         if (

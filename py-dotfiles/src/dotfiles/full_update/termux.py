@@ -13,12 +13,12 @@ Subsystem sftp /data/data/com.termux/files/usr/libexec/sftp-server
 """
 
 
-async def main(args):
+async def main(repo, args):
     if not shutil.which("termux-info"):
         raise errors.UnsupportedUpdate()
 
     home = pathlib.Path.home()
-    dotfiles = fs.dotfiles()
+    dotfiles = repo
 
     if os.path.realpath(home / ".termux") != f"{dotfiles}/termux":
         print("Linking configuration ...", flush=True)

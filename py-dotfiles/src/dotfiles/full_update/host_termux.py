@@ -3,7 +3,7 @@ import shutil
 from dotfiles import errors, process
 
 
-async def main(args):
+async def main(repo, args):
     # hostname is not set to anything useful
     if not shutil.which("termux-info"):
         raise errors.UnsupportedUpdate()

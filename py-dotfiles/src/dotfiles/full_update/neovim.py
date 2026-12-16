@@ -5,7 +5,7 @@ import shutil
 from dotfiles import errors, fs, process
 
 
-async def main(args):
+async def main(repo, args):
     home = pathlib.Path.home()
     target = home / ".config/nvim"
     if not shutil.which("nvim"):
@@ -14,7 +14,7 @@ async def main(args):
         fs.delete(home / ".local/share/nvim")
         raise errors.UnsupportedUpdate()
 
-    source = fs.dotfiles() / "nvim"
+    source = repo / "nvim"
     if os.path.realpath(target) != str(source):
         fs.link(target, source)
 

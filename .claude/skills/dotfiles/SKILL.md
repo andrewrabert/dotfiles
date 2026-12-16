@@ -61,16 +61,16 @@ Order (first wins):
 
 `dotfiles update` (py-dotfiles) runs the update steps.
 
-Public steps are Python modules in `py-dotfiles/src/dotfiles/full_update/` (or existing dotfiles modules such as `dotfiles.arch_linux`), registered in the `SCRIPTS` dict in `py-dotfiles/src/dotfiles/commands/update.py`, keyed by step name (e.g. `"60-zsh"`) with `module:function` values. Each module exposes `async def main(args)`. `dotfiles update` runs them from `SCRIPTS`.
+Every repo has an `updates()` function returning `dotfiles.update.Updates(repo=..., updates={"60-zsh": zsh.main, ...})`; `dotfiles update` runs each as `main(repo, args)`. Public updates are Python modules in `py-dotfiles/src/dotfiles/full_update/` (or existing dotfiles modules such as `dotfiles.arch_linux`), registered in `py-dotfiles/src/dotfiles/update/core.py`.
 
-Other repos' steps are plugins: a repo keeps a Python package in its own `py-dotfiles/` whose `__init__.py` defines `STEPS`, a dict of step name to `async def step(args)` (typically `functools.partial(module.main, REPO)` with `REPO = pathlib.Path(__file__).resolve().parent.parent`). The package is symlinked into `py-dotfiles/src/dotfiles/plugins/<name>` (gitignored); `dotfiles.plugins` always loads from the checkout's `plugins/` directory, even from a non-editable install.
+Other repos' steps are extras: a repo keeps a Python package in its own `py-dotfiles/` whose `__init__.py` defines `updates()` returning `update.Updates(repo=pathlib.Path(__file__).resolve().parent.parent, updates={...})`. The package is symlinked into `"${DOTFILES}/.local/py-dotfiles/extras/<name>"` (gitignored with `.local/`) by that repo's `init.zsh`.
 
 ```sh
-dotfiles update -l                     # List every step as plugin/step: dotfiles/60-zsh, private/60-git
+dotfiles update -l                     # List every step as plugin/step: public/60-zsh, private/60-git
 dotfiles update                        # Run every step
-dotfiles update dotfiles/60-zsh        # Run the steps whose path matches a glob
-dotfiles update '*/60-pi'              # Both dotfiles/60-pi and private/60-pi
-dotfiles update --skip dotfiles/60-kde --skip 'private/*'   # Skip by glob
+dotfiles update public/60-zsh        # Run the steps whose path matches a glob
+dotfiles update '*/60-pi'              # Both public/60-pi and private/60-pi
+dotfiles update --skip public/60-kde --skip 'private/*'   # Skip by glob
 ```
 
 **Numbering convention:**
@@ -88,8 +88,8 @@ dotfiles update --skip dotfiles/60-kde --skip 'private/*'   # Skip by glob
 
 **How it works:**
 1. Runs `00-dotfiles --system` first (git pull + non-user sync)
-2. Runs the other `SCRIPTS` steps in sorted key order
-3. Then, for each plugin in name order: its `STEPS` in sorted key order
+2. Runs public's other updates in sorted name order
+3. Then, for each extra in name order: its updates in sorted name order
 
 ## non-user System Files
 
@@ -126,7 +126,7 @@ Used for:
 - `"${DOTFILES}/zsh/hosts/${HOST_DOTFILES}/"` - shell config
 - `"${DOTFILES}/scripts/hosts/${HOST_DOTFILES}/"` - host scripts
 - `"${DOTFILES}/non-user/${HOST_DOTFILES}/"` - system files
-- `99-host-${HOST_DOTFILES}` in `SCRIPTS` - host update steps
+- `public/99-host-${HOST_DOTFILES}` in `update/core.py` - host updates
 
 ## Adding New Scripts
 
@@ -160,10 +160,10 @@ dotfiles link-bin
 
 **Add full-update script:**
 ```sh
-# Module exposing `async def main(args)`
+# Module exposing `async def main(repo, args)`
 nvim "${DOTFILES}/py-dotfiles/src/dotfiles/full_update/myapp.py"
-# Register in SCRIPTS: "60-myapp": "dotfiles.full_update.myapp:main"
-nvim "${DOTFILES}/py-dotfiles/src/dotfiles/commands/update.py"
+# Register in update/core.py: "60-myapp": myapp.main
+nvim "${DOTFILES}/py-dotfiles/src/dotfiles/update/core.py"
 ```
 
 **Add system file (non-user):**
@@ -177,5 +177,5 @@ mkdir -p "${DOTFILES}/non-user/${HOST_DOTFILES}/etc/foo"
 cp /etc/foo/config "${DOTFILES}/non-user/${HOST_DOTFILES}/etc/foo/"
 
 # Sync:
-dotfiles update dotfiles/00-dotfiles --system
+dotfiles update public/00-dotfiles --system
 ```

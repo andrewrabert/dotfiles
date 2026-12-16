@@ -8,7 +8,7 @@ STIGNORE_INCLUDE = {
 }
 
 
-async def main(args):
+async def main(repo, args):
     supported = False
     for sync_folder, include_path in STIGNORE_INCLUDE.items():
         sync_folder = pathlib.Path.home() / sync_folder

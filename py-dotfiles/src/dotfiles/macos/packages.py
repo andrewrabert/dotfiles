@@ -54,7 +54,7 @@ EXPECTED_PACKAGES = {
 }
 
 
-async def main(args):
+async def main(repo, args):
     if platform.system() != "Darwin":
         raise errors.UnsupportedUpdate()
     installed = await homebrew.Homebrew.get_installed()

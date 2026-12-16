@@ -35,7 +35,7 @@ async def cpu_count():
     return "4"
 
 
-async def main(args):
+async def main(repo, args):
     if platform.system() != "Darwin":
         raise errors.UnsupportedUpdate()
 

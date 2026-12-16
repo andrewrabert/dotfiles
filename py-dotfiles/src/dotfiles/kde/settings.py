@@ -252,11 +252,11 @@ async def configure_kde(hostname, dotfiles):
                 desktop_file.unlink()
 
 
-async def main(args):
+async def main(repo, args):
     if not shutil.which("plasmashell"):
         raise errors.UnsupportedUpdate()
     hostname = host.name()
-    dotfiles = fs.dotfiles()
+    dotfiles = repo
 
     if hostname:
         source = dotfiles / "kde" / "applications_host" / hostname

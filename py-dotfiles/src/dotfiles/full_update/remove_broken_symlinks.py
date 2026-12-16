@@ -9,5 +9,5 @@ def remove_broken_symlinks(directory):
             path.unlink(missing_ok=True)
 
 
-async def main(args):
+async def main(repo, args):
     remove_broken_symlinks(pathlib.Path.home() / ".local/bin")

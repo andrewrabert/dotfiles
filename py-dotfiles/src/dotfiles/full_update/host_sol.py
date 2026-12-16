@@ -4,13 +4,13 @@ import pathlib
 from dotfiles import errors, fs, host, process
 
 
-async def main(args):
+async def main(repo, args):
     if host.name() != "sol":
         raise errors.UnsupportedUpdate()
 
     home = pathlib.Path.home()
     target = home / ".config/systemd"
-    source = fs.dotfiles() / "systemd"
+    source = repo / "systemd"
     if not target.is_dir() or os.path.realpath(target) != str(source):
         fs.link(target, source)
 

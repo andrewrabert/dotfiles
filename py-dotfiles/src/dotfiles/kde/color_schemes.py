@@ -381,7 +381,7 @@ def sync_file(path, content):
     return True
 
 
-async def main(args):
+async def main(repo, args):
     if not shutil.which("plasmashell"):
         raise errors.UnsupportedUpdate()
     dark_mode = await is_dark_mode()
@@ -410,7 +410,7 @@ async def main(args):
         ):
             kwinrules_changed = True
 
-    dotfiles_color_schemes = fs.dotfiles() / "kde/color-schemes"
+    dotfiles_color_schemes = repo / "kde/color-schemes"
     if dotfiles_color_schemes.exists():
         for source_file in dotfiles_color_schemes.glob("Dotfiles - *.colors"):
             dest_file = output_dir / source_file.name

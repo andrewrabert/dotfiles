@@ -8,7 +8,7 @@ HELP = """usage:
     --help          show help and exit"""
 
 
-async def main(args):
+async def main(repo, args):
     force = False
     for arg in args:
         if arg in ("-f", "--force"):

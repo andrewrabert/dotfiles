@@ -2,7 +2,7 @@ import os
 import shutil
 import sys
 
-from dotfiles import fs, process
+from dotfiles import color, fs, process
 from dotfiles.commands import link_bin
 
 USAGE = """usage: [OPTION]
@@ -10,12 +10,6 @@ USAGE = """usage: [OPTION]
   --system      also install system files
   -h, --help
   --verbose"""
-
-MAGENTA = "\033[1;35m"
-RED = "\033[1;31m"
-YELLOW = "\033[1;34m"
-RESET = "\033[0m"
-BOLD = "\033[1m"
 
 
 async def sudo_test(flag, path):
@@ -39,8 +33,8 @@ async def update_non_user(dotfiles_root, tag, verbose):
         target = source_file.removeprefix(backup_root)
         if await sudo_test("-L", target) and not os.path.islink(source_file):
             print(
-                f"{YELLOW}Warning: {target} is a symlink but source is not, "
-                f"skipping{RESET}",
+                f"{color.BLUE}Warning: {target} is a symlink but source is not, "
+                f"skipping{color.RESET}",
                 flush=True,
             )
             continue
@@ -82,14 +76,17 @@ async def update_non_user(dotfiles_root, tag, verbose):
 
 
 async def update_repo(name, dotfiles_root, options):
-    print(f"{MAGENTA}Updating {name} ({dotfiles_root})...{RESET}", flush=True)
+    print(
+        f"{color.MAGENTA}Updating {name} ({dotfiles_root})...{color.RESET}",
+        flush=True,
+    )
     if not options["no_pull"]:
         no_push = ["--no-push"] if options["no_push"] else []
         await process.run("git", "auto-update", *no_push, dotfiles_root)
 
     if options["install_system"]:
         print(
-            f"{MAGENTA}Updating non-user files {name} ({dotfiles_root})...{RESET}",
+            f"{color.MAGENTA}Updating non-user files {name} ({dotfiles_root})...{color.RESET}",
             flush=True,
         )
         if shutil.which("sudo"):
@@ -102,8 +99,8 @@ async def update_repo(name, dotfiles_root, options):
                 )
 
 
-async def main(args):
-    dotfiles = str(fs.dotfiles())
+async def main(repo, args):
+    dotfiles = str(repo)
     options = {
         "verbose": False,
         "install_system": False,

@@ -17,7 +17,7 @@ def version_id():
     return ""
 
 
-async def main(args):
+async def main(repo, args):
     rebase = False
     for arg in args:
         if arg == "--rebase":

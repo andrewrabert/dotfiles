@@ -33,7 +33,7 @@ async def install_uv_sh(env):
         temp_file.unlink(missing_ok=True)
 
 
-async def main(args):
+async def main(repo, args):
     force = False
     uv_sh = False
     for arg in args:
@@ -69,5 +69,5 @@ async def main(args):
 
     print("Updating uv PEP 723 scripts in dotfiles...", flush=True)
     await process.run(
-        "uv-update-all", fs.dotfiles() / ".local/bin", check=False, env=env
+        "uv-update-all", repo / ".local/bin", check=False, env=env
     )

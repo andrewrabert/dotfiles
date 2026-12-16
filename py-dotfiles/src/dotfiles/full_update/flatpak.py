@@ -5,7 +5,7 @@ from dotfiles import errors, process
 FLATHUB_URL = "https://flathub.org/repo/flathub.flatpakrepo"
 
 
-async def main(args):
+async def main(repo, args):
     if not shutil.which("flatpak"):
         raise errors.UnsupportedUpdate()
 

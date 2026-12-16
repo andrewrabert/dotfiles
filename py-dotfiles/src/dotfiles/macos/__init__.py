@@ -4,7 +4,7 @@ import platform
 from dotfiles import errors, process
 
 
-async def main(args):
+async def main(repo, args):
     if platform.system() != "Darwin":
         raise errors.UnsupportedUpdate()
 

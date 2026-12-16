@@ -4,7 +4,7 @@ import argparse
 import asyncio
 import sys
 
-from dotfiles import errors
+from dotfiles import errors, fs
 from dotfiles.commands import (
     krita,
     link_bin,
@@ -48,7 +48,7 @@ def main():
         "script",
         nargs="?",
         metavar="PATTERN",
-        help="run only steps whose path matches PATTERN, e.g. 'dotfiles/60-*'",
+        help="run only steps whose path matches PATTERN, e.g. 'public/60-*'",
     )
     update_parser.add_argument(
         "script_args",
@@ -65,21 +65,21 @@ def main():
             case "kde":
                 from dotfiles.kde import settings
 
-                asyncio.run(settings.main([]))
+                asyncio.run(settings.main(fs.dotfiles(), []))
             case "kde-color-schemes":
                 from dotfiles.kde import color_schemes
 
-                asyncio.run(color_schemes.main([]))
+                asyncio.run(color_schemes.main(fs.dotfiles(), []))
             case "krita":
-                asyncio.run(krita.main([]))
+                asyncio.run(krita.main(fs.dotfiles(), []))
             case "link-bin":
                 link_bin.main()
             case "macos":
                 from dotfiles.macos import packages
 
-                asyncio.run(packages.main([]))
+                asyncio.run(packages.main(fs.dotfiles(), []))
             case "syncthing":
-                asyncio.run(syncthing.main([]))
+                asyncio.run(syncthing.main(fs.dotfiles(), []))
             case "update":
                 if args.list:
                     asyncio.run(update.list_steps(args.skip))

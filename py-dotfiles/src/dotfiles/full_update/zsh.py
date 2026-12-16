@@ -4,7 +4,7 @@ import shutil
 from dotfiles import errors, fs, host, process
 
 
-async def main(args):
+async def main(repo, args):
     home = pathlib.Path.home()
     if not shutil.which("zsh"):
         fs.delete(home / ".zshenv")
@@ -12,7 +12,7 @@ async def main(args):
         fs.delete(home / ".zlogin")
         raise errors.UnsupportedUpdate()
     else:
-        dotfiles = fs.dotfiles()
+        dotfiles = repo
         fs.link(home / ".zshenv", dotfiles / "zsh/.zshenv")
         fs.link(home / ".zshrc", dotfiles / "zsh/.zshrc")
 

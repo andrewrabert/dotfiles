@@ -8,8 +8,8 @@ from dotfiles import errors, fs
 MACOS_APP = pathlib.Path("/Applications/Ghostty.app")
 
 
-async def main(args):
-    source = fs.dotfiles() / "ghostty"
+async def main(repo, args):
+    source = repo / "ghostty"
     darwin = platform.system() == "Darwin"
 
     if darwin:

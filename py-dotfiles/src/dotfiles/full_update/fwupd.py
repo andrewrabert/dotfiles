@@ -4,7 +4,7 @@ import sys
 from dotfiles import errors, process
 
 
-async def main(args):
+async def main(repo, args):
     if not shutil.which("fwupdmgr"):
         raise errors.UnsupportedUpdate()
 

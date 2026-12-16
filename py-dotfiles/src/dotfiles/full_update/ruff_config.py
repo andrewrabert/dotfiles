@@ -5,13 +5,13 @@ import shutil
 from dotfiles import errors, fs
 
 
-async def main(args):
+async def main(repo, args):
     target = pathlib.Path.home() / ".config/ruff"
     if not shutil.which("ruff"):
         fs.delete(target)
         raise errors.UnsupportedUpdate()
     else:
-        source = fs.dotfiles() / "ruff"
+        source = repo / "ruff"
         if os.path.realpath(target) != str(source):
             print("Linking configuration ...")
             fs.link(target, source)

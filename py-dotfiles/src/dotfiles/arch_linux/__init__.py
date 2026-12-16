@@ -2,13 +2,10 @@ import os
 import pathlib
 import shutil
 
-from dotfiles import errors, fs, process
+from dotfiles import color, errors, fs, process
 
 SRC = pathlib.Path(__file__).resolve().parents[2]
 
-MAGENTA = "\033[1;35m"
-YELLOW = "\033[1;33m"
-RESET = "\033[0m"
 
 KEY_ID = "952DF315E396E06A"
 PARU_URL = "https://aur.archlinux.org/cgit/aur.git/snapshot/paru.tar.gz"
@@ -16,11 +13,11 @@ PARU_INSTALL = pathlib.Path("/tmp/paru-install")
 
 
 def log(message):
-    print(f"{MAGENTA}{message} ...{RESET}", flush=True)
+    print(f"{color.MAGENTA}{message} ...{color.RESET}", flush=True)
 
 
 def warn(message):
-    print(f"{YELLOW}{message}{RESET}", flush=True)
+    print(f"{color.YELLOW}{message}{color.RESET}", flush=True)
 
 
 async def install_paru(env):
@@ -68,7 +65,7 @@ async def install_paru(env):
         fs.delete(PARU_INSTALL)
 
 
-async def main(args):
+async def main(repo, args):
     if not shutil.which("pacman"):
         raise errors.UnsupportedUpdate()
 
@@ -78,7 +75,7 @@ async def main(args):
     update_aur = "--aur" in args
 
     home = pathlib.Path.home()
-    dotfiles = fs.dotfiles()
+    dotfiles = repo
     pacman_config = home / ".config/pacman"
     if (
         not pacman_config.is_dir()
@@ -176,7 +173,7 @@ async def main(args):
     )
 
 
-async def main_99(args):
+async def main_99(repo, args):
     if not pathlib.Path("/etc/arch-release").is_file():
         raise errors.UnsupportedUpdate()
     await process.run(

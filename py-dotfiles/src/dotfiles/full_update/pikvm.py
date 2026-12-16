@@ -7,7 +7,7 @@ RED = "\033[0;31m"
 NC = "\033[0m"
 
 
-async def main(args):
+async def main(repo, args):
     if os.environ.get("HOST_DOTFILES", "") != "pikvm":
         raise errors.UnsupportedUpdate()
 

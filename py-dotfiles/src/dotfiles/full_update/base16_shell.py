@@ -6,7 +6,7 @@ from dotfiles import fs, process
 REPOS = ["tinted-shell"]
 
 
-async def main(args):
+async def main(repo, args):
     data_dir = pathlib.Path(
         os.environ.get("XDG_DATA_DIR") or pathlib.Path.home() / ".local/share"
     )

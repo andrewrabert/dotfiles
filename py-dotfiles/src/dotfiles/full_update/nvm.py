@@ -16,7 +16,7 @@ NVM_SYMLINK_CURRENT=true nvm use node
 """
 
 
-async def main(args):
+async def main(repo, args):
     force = False
     for arg in args:
         if arg in ("-f", "--force"):
