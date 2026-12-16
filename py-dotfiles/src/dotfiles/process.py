@@ -38,5 +38,7 @@ async def run(
     )
     out, _ = await proc.communicate(stdin)
     if check and proc.returncode:
-        raise errors.ProcessError(proc, shlex.join(str(part) for part in command))
+        raise errors.ProcessError(
+            proc, shlex.join(str(part) for part in command)
+        )
     return Result(returncode=proc.returncode, stdout=out)

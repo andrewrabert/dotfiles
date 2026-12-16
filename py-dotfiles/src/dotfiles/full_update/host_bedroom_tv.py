@@ -1,7 +1,7 @@
 import shutil
 
 from dotfiles import errors, host, process
-from dotfiles.bertbox import Bertbox
+from dotfiles.full_update import uv
 
 
 async def main(args):
@@ -9,5 +9,5 @@ async def main(args):
         raise errors.UnsupportedUpdate()
 
     if not shutil.which("uv"):
-        await Bertbox.full_update("35-uv", force=True)
+        await uv.main(["--force"])
     await process.run("bertbox", "install", "--flatpak", "jellium-desktop")

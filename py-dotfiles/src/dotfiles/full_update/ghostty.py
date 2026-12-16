@@ -14,7 +14,8 @@ async def main(args):
 
     if darwin:
         target = (
-            pathlib.Path.home() / "Library/Application Support/com.mitchellh.ghostty"
+            pathlib.Path.home()
+            / "Library/Application Support/com.mitchellh.ghostty"
         )
         installed = MACOS_APP.is_dir()
     else:

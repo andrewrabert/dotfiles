@@ -1,3 +1,0 @@
-#!/usr/bin/env sh
-set -eu
-exec uv run --project "${DOTFILES}/py-dotfiles/" dotfiles update -- "$0" "$@"

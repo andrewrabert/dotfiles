@@ -20,7 +20,9 @@ async def main(args):
             FLATHUB_URL,
             check=False,
         )
-        await process.run("flatpak", "update", install_type, "--assumeyes", check=False)
+        await process.run(
+            "flatpak", "update", install_type, "--assumeyes", check=False
+        )
         # flatpak repair --user
         await process.run(
             "flatpak",

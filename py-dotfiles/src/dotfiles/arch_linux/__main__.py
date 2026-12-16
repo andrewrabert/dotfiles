@@ -102,7 +102,6 @@ if HOSTNAME in ("sol", "mars", "phobos"):
             "prek",
             "prettier",
             "pwgen",
-            "pyalpm",
             "python",
             "rclone",
             "reflector",
@@ -725,12 +724,13 @@ async def dump_installed_packages():
         / "arch-linux"
         / f"packages_{HOSTNAME}.txt"
     )
-    packages = sorted(pacman.local_packages(), key=lambda p: p.name)
+    installed = await pacman.Pacman.installed()
+    explicit = await pacman.Pacman.explicitly_installed()
 
     lines = []
-    for pkg in packages:
-        reason = "explicit" if pacman.is_explicit(pkg) else "dependency"
-        lines.append(f"{pkg.name} {reason}")
+    for name in sorted(installed):
+        reason = "explicit" if name in explicit else "dependency"
+        lines.append(f"{name} {reason}")
 
     output_file.write_text("\n".join(lines) + "\n")
 
@@ -754,17 +754,11 @@ async def ensure_flatpaks():
 
 async def ensure_packages():
     expected_packages = set(EXPECTED_PACKAGES)
-    installed_packages = {
-        package.name: package for package in pacman.local_packages()
-    }
+    installed_packages = await pacman.Pacman.installed()
+    explicit_packages = await pacman.Pacman.explicitly_installed()
 
-    missing = set()
-    wrong_reason = set()
-    for name in expected_packages:
-        if name not in installed_packages:
-            missing.add(name)
-        elif not pacman.is_explicit(installed_packages[name]):
-            wrong_reason.add(name)
+    missing = expected_packages - installed_packages
+    wrong_reason = (expected_packages & installed_packages) - explicit_packages
 
     if missing:
         print("Installing missing packages ...")
@@ -776,20 +770,14 @@ async def ensure_packages():
 
 
 async def ensure_package_dependencies():
-    provided_packages = set()
-    installed_packages = set()
-    for package in pacman.local_packages():
-        installed_packages.add(package.name)
-        provided_packages.add(package.name)
-        provided_packages.update(package.provides)
+    installed_packages = await pacman.Pacman.installed()
 
-    missing = set()
-    for package, expected_deps in EXPECTED_PACKAGE_DEPENDENCIES.items():
-        if package not in installed_packages:
-            continue
-        for dep in expected_deps:
-            if dep not in provided_packages:
-                missing.add(dep)
+    expected_deps = set()
+    for package, deps in EXPECTED_PACKAGE_DEPENDENCIES.items():
+        if package in installed_packages:
+            expected_deps.update(deps)
+
+    missing = await pacman.Pacman.unsatisfied(expected_deps)
 
     if missing:
         print("Installing missing dependencies ...")
@@ -825,7 +813,7 @@ async def main():
                 await ensure_python_freethreaded()
 
             services = set(EXPECTED_SERVICES)
-            installed_packages = {p.name for p in pacman.local_packages()}
+            installed_packages = await pacman.Pacman.installed()
             if "power-profiles-daemon" in installed_packages:
                 services.add("power-profiles-daemon.service")
 

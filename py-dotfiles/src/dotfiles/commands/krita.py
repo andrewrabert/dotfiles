@@ -35,7 +35,9 @@ async def main(args):
             main_desktop = exports / f"{WMCLASS}.desktop"
             if not main_desktop.is_file():
                 continue
-            sources.extend([main_desktop, *exports.glob(f"{WMCLASS}.*.desktop")])
+            sources.extend(
+                [main_desktop, *exports.glob(f"{WMCLASS}.*.desktop")]
+            )
 
     changed = 0
 

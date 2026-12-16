@@ -23,7 +23,9 @@ async def install_uv_sh(env):
         with temp_file.open("wb") as handle:
             await process.run("curl", "-LsSf", UV_URL, stdout=handle)
         temp_file.chmod(0o755)
-        await process.run(temp_file, env={**env, "INSTALLER_NO_MODIFY_PATH": "1"})
+        await process.run(
+            temp_file, env={**env, "INSTALLER_NO_MODIFY_PATH": "1"}
+        )
         print("Successfully installed uv")
         home = pathlib.Path.home()
         env["PATH"] = f"{home}/.local/bin:{env.get('PATH', '')}"
@@ -53,7 +55,9 @@ async def main(args):
     if not shutil.which("uv"):
         if not uv_sh and shutil.which("pacman"):
             print("Installing uv via pacman")
-            await process.run("sudo", "pacman", "-S", "--needed", "--noconfirm", "uv")
+            await process.run(
+                "sudo", "pacman", "-S", "--needed", "--noconfirm", "uv"
+            )
         elif not uv_sh and shutil.which("brew"):
             print("Installing uv via brew")
             await process.run("brew", "install", "--no-ask", "uv")

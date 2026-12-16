@@ -4,7 +4,9 @@ import shutil
 
 from dotfiles import errors, fs, process
 
-SSHD_CONFIG = pathlib.Path("/data/data/com.termux/files/usr/etc/ssh/sshd_config")
+SSHD_CONFIG = pathlib.Path(
+    "/data/data/com.termux/files/usr/etc/ssh/sshd_config"
+)
 SSHD_CONFIG_TEXT = """PrintMotd no
 PasswordAuthentication no
 Subsystem sftp /data/data/com.termux/files/usr/libexec/sftp-server

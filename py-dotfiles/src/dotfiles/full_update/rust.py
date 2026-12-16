@@ -90,10 +90,14 @@ async def main(args):
     lines = result.stdout.decode().splitlines()
     if not any(line.startswith("rust-analyzer-") for line in lines):
         print("Installing component: rust-analyzer")
-        await process.run("rustup", "component", "add", "rust-analyzer", env=env)
+        await process.run(
+            "rustup", "component", "add", "rust-analyzer", env=env
+        )
     await process.run("rustup", "update", env=env)
 
-    cargo_home = pathlib.Path(env.get("CARGO_HOME") or pathlib.Path.home() / ".cargo")
+    cargo_home = pathlib.Path(
+        env.get("CARGO_HOME") or pathlib.Path.home() / ".cargo"
+    )
     cargo_config = cargo_home / "config.toml"
     cargo_config_source = fs.dotfiles() / "cargo/config.toml"
     cargo_home.mkdir(parents=True, exist_ok=True)

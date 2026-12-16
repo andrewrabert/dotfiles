@@ -182,12 +182,12 @@ def merge_config(
     if color_scheme.active_bg or color_scheme.active_fg:
         color_data["Colors:Header"] = {}
         if color_scheme.active_bg:
-            color_data["Colors:Header"]["BackgroundNormal"] = color_scheme.to_rgb(
-                color_scheme.active_bg
+            color_data["Colors:Header"]["BackgroundNormal"] = (
+                color_scheme.to_rgb(color_scheme.active_bg)
             )
         if color_scheme.active_fg:
-            color_data["Colors:Header"]["ForegroundNormal"] = color_scheme.to_rgb(
-                color_scheme.active_fg
+            color_data["Colors:Header"]["ForegroundNormal"] = (
+                color_scheme.to_rgb(color_scheme.active_fg)
             )
 
     if color_scheme.inactive_bg or color_scheme.inactive_fg:
@@ -246,7 +246,9 @@ async def is_dark_mode() -> bool:
         return True
 
 
-def find_rule_for_wmclass(kwin_config: configparser.RawConfigParser, wmclass: str):
+def find_rule_for_wmclass(
+    kwin_config: configparser.RawConfigParser, wmclass: str
+):
     for section in kwin_config.sections():
         if section == "General":
             continue
@@ -294,7 +296,9 @@ def update_kwin_rules(
         if window_class.wmclasscomplete:
             rule_data["wmclasscomplete"] = "true"
 
-        existing_section = find_rule_for_wmclass(kwin_config, window_class.wmclass)
+        existing_section = find_rule_for_wmclass(
+            kwin_config, window_class.wmclass
+        )
 
         if existing_section:
             existing_keys = set(kwin_config.options(existing_section))
@@ -329,10 +333,14 @@ def update_kwin_rules(
                 if decocolor == f"Titlebar - {app_name} {inactive_suffix}":
                     kwin_config.remove_section(section)
 
-    existing_rules = kwin_config.get("General", "rules", fallback="").split(",")
+    existing_rules = kwin_config.get("General", "rules", fallback="").split(
+        ","
+    )
     existing_rules = [r.strip() for r in existing_rules if r.strip()]
 
-    all_rules = [rule for rule in existing_rules if kwin_config.has_section(rule)]
+    all_rules = [
+        rule for rule in existing_rules if kwin_config.has_section(rule)
+    ]
     all_rules = list(dict.fromkeys(all_rules + list(managed_rules)))
 
     kwin_config.set("General", "rules", ",".join(all_rules))
@@ -352,7 +360,9 @@ def write_color_scheme(output_dir, app_name, scheme, variant):
     base = configparser.RawConfigParser()
     base.optionxform = str
     base.read_string(
-        pathlib.Path(f"/usr/share/color-schemes/Breeze{variant}.colors").read_text()
+        pathlib.Path(
+            f"/usr/share/color-schemes/Breeze{variant}.colors"
+        ).read_text()
     )
 
     merge_config(base, scheme, app_name)

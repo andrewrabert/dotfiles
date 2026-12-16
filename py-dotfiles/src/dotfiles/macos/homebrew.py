@@ -23,7 +23,9 @@ class Info:
     def from_json(cls, data: str | bytes) -> "Info":
         raw = json.loads(data)
         return cls(
-            formulae=[Formula(full_name=f["full_name"]) for f in raw["formulae"]],
+            formulae=[
+                Formula(full_name=f["full_name"]) for f in raw["formulae"]
+            ],
             casks=[Cask(full_token=c["full_token"]) for c in raw["casks"]],
         )
 

@@ -38,7 +38,9 @@ class Rsync:
 
 def write_desktop_file(name, exec, desktop_id):
     desktop_file = (
-        LOCAL_SHARE / "applications" / f"net.local.dotfiles.{desktop_id}.desktop"
+        LOCAL_SHARE
+        / "applications"
+        / f"net.local.dotfiles.{desktop_id}.desktop"
     )
     desktop_content = f"""[Desktop Entry]
 Exec={exec}
@@ -243,7 +245,9 @@ async def configure_kde(hostname, dotfiles):
         for unique_id in unique_ids
     }
     if applications_dir.exists():
-        for desktop_file in applications_dir.glob("net.local.dotfiles.*.desktop"):
+        for desktop_file in applications_dir.glob(
+            "net.local.dotfiles.*.desktop"
+        ):
             if desktop_file not in expected_files:
                 desktop_file.unlink()
 
@@ -262,7 +266,6 @@ async def main(args):
         else:
             fs.delete(target)
 
-    if hostname in ("mars", "phobos"):
-        await xdg.update_desktop_database()
+    await xdg.update_desktop_database()
 
     await configure_kde(hostname, dotfiles)

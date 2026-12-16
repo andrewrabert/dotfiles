@@ -1,23 +1,31 @@
-from dotfiles import process
-
-try:
-    import pyalpm
-except ImportError as e:
-    raise ImportError(
-        "pyalpm not found; requires Arch Linux and the pyalpm package"
-    ) from e
-
-
-def local_packages():
-    handle = pyalpm.Handle(".", "/var/lib/pacman")
-    return handle.get_localdb().pkgcache
-
-
-def is_explicit(package):
-    return package.reason == pyalpm.PKG_REASON_EXPLICIT
+from dotfiles import errors, process
 
 
 class Pacman:
+    UNSATISFIED = 127  # pacman -T: some dependencies are not satisfied
+
+    @staticmethod
+    async def installed():
+        result = await process.run("pacman", "-Qq", stdout=process.PIPE)
+        return set(result.stdout.decode().split())
+
+    @staticmethod
+    async def explicitly_installed():
+        result = await process.run("pacman", "-Qqe", stdout=process.PIPE)
+        return set(result.stdout.decode().split())
+
+    @staticmethod
+    async def unsatisfied(dependencies):
+        command = ["pacman", "-T", "--", *dependencies]
+        result = await process.run(*command, check=False, stdout=process.PIPE)
+        match result.returncode:
+            case 0:
+                return set()
+            case Pacman.UNSATISFIED:
+                return set(result.stdout.decode().split())
+            case _:
+                raise errors.ProcessError(result, " ".join(command))
+
     @staticmethod
     async def install(packages, asdeps=False):
         args = ["sudo", "pacman", "-S", "--needed", "--overwrite", "*"]

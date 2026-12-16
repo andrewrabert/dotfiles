@@ -14,9 +14,7 @@ BREW_GNUBIN = pathlib.Path("/opt/homebrew/opt/coreutils/libexec/gnubin")
 DOTFILES_SCRIPT = "00-dotfiles"
 PIKVM = "pikvm"
 PIKVM_SCRIPTS = ["00-dotfiles", "10-pikvm", "60-tmux", "60-zsh"]
-ZSH_OVERRIDE = (
-    'if [ -f ~/.zshenv.local ]; then . ~/.zshenv.local; fi && echo "$HOST_DOTFILES"'
-)
+ZSH_OVERRIDE = 'if [ -f ~/.zshenv.local ]; then . ~/.zshenv.local; fi && echo "$HOST_DOTFILES"'
 SCRIPTS = {
     "00-dotfiles": "dotfiles.full_update.dotfiles:main",
     "10-arch-linux": "dotfiles.arch_linux:main",
@@ -98,7 +96,11 @@ def is_read_only_root():
     with open("/proc/mounts") as mounts:
         for line in mounts:
             fields = line.split()
-            if len(fields) > 3 and fields[1] == "/" and "ro" in fields[3].split(","):
+            if (
+                len(fields) > 3
+                and fields[1] == "/"
+                and "ro" in fields[3].split(",")
+            ):
                 return True
     return False
 
@@ -164,7 +166,9 @@ def script_output(key):
     try:
         with (
             contextlib.redirect_stdout(AnnouncedStream(output, announce_once)),
-            contextlib.redirect_stderr(AnnouncedStream(sys.stderr, announce_once)),
+            contextlib.redirect_stderr(
+                AnnouncedStream(sys.stderr, announce_once)
+            ),
         ):
             try:
                 yield
@@ -215,7 +219,9 @@ async def run_all(directory, skip):
         else:
             await run_external(refresh, ["--system"])
     names = sorted(
-        path.name for path in directory.iterdir() if not path.name.startswith(".")
+        path.name
+        for path in directory.iterdir()
+        if not path.name.startswith(".")
     )
     for name in names:
         if name == DOTFILES_SCRIPT:
@@ -240,6 +246,35 @@ async def run_builtin(skip):
             announce(f"Skipping {name}")
             continue
         await run_script(name)
+
+
+async def list_steps(skip):
+    """Print each step `dotfiles update` would run, in order, with where it comes from."""
+    host = await resolve_host()
+    steps = []
+    if host == PIKVM:
+        steps.extend((name, SCRIPTS[name]) for name in PIKVM_SCRIPTS)
+    else:
+        builtin = sorted(
+            SCRIPTS, key=lambda name: (name != DOTFILES_SCRIPT, name)
+        )
+        steps.extend((name, SCRIPTS[name]) for name in builtin)
+        for directory in script_dirs():
+            if not directory.is_dir():
+                continue
+            names = sorted(
+                (
+                    path.name
+                    for path in directory.iterdir()
+                    if not path.name.startswith(".") and path.is_file()
+                ),
+                key=lambda name: (name != DOTFILES_SCRIPT, name),
+            )
+            steps.extend((name, str(directory / name)) for name in names)
+    steps = [(name, source) for name, source in steps if name not in skip]
+    width = max((len(name) for name, _ in steps), default=0)
+    for name, source in steps:
+        print(f"{name:<{width}}  {source}")
 
 
 async def main(skip, script, script_args):

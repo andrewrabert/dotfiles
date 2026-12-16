@@ -46,11 +46,15 @@ async def update_non_user(dotfiles_root, tag, verbose):
             continue
         if os.path.islink(source_file) and await sudo_test("-L", target):
             source_link = os.readlink(source_file)
-            result = await process.run("sudo", "readlink", target, stdout=process.PIPE)
+            result = await process.run(
+                "sudo", "readlink", target, stdout=process.PIPE
+            )
             target_link = result.stdout.decode().rstrip("\n")
             if source_link != target_link:
                 print("Syncing", target, flush=True)
-                await process.run("sudo", "mkdir", "-p", os.path.dirname(target))
+                await process.run(
+                    "sudo", "mkdir", "-p", os.path.dirname(target)
+                )
                 await process.run("sudo", "cp", "-P", source_file, target)
             elif verbose:
                 print("Found", tag, target, flush=True)
@@ -69,7 +73,9 @@ async def update_non_user(dotfiles_root, tag, verbose):
                 same = result.returncode == 0
             if not same:
                 print("Syncing", target, flush=True)
-                await process.run("sudo", "mkdir", "-p", os.path.dirname(target))
+                await process.run(
+                    "sudo", "mkdir", "-p", os.path.dirname(target)
+                )
                 await process.run("sudo", "cp", source_file, target)
             elif verbose:
                 print("Found", tag, target, flush=True)
@@ -87,9 +93,13 @@ async def update_repo(name, dotfiles_root, options):
             flush=True,
         )
         if shutil.which("sudo"):
-            await update_non_user(dotfiles_root, options["host"], options["verbose"])
+            await update_non_user(
+                dotfiles_root, options["host"], options["verbose"]
+            )
             if shutil.which("pacman"):
-                await update_non_user(dotfiles_root, "_archlinux", options["verbose"])
+                await update_non_user(
+                    dotfiles_root, "_archlinux", options["verbose"]
+                )
 
 
 async def main(args):

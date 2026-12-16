@@ -33,7 +33,9 @@ async def main(args):
         f"{BLUE}==> Checking if all installed packages are cached...{NC}",
         flush=True,
     )
-    result = await process.run("pacman", "-Qq", check=False, stdout=process.PIPE)
+    result = await process.run(
+        "pacman", "-Qq", check=False, stdout=process.PIPE
+    )
     packages = result.stdout.decode().split()
     result = await process.run(
         "pacman",
@@ -48,7 +50,9 @@ async def main(args):
         print("All packages cached")
     else:
         print(f"{RED}Some packages not cached, downloading...{NC}", flush=True)
-        result = await process.run("pacman", "-Qq", check=False, stdout=process.PIPE)
+        result = await process.run(
+            "pacman", "-Qq", check=False, stdout=process.PIPE
+        )
         await process.run(
             "pacman",
             "-Sw",
