@@ -2,7 +2,7 @@ import os
 import shutil
 import sys
 
-from dotfiles import color, fs, process
+from dotfiles import color, fs, process, update
 from dotfiles.commands import link_bin
 
 USAGE = """usage: [OPTION]
@@ -146,8 +146,7 @@ async def main(repo, args):
 
     await update_repo("DOTFILES", dotfiles, options)
 
-    for name in sorted(os.environ):
-        if name.startswith("DOTFILES_"):
-            await update_repo(name, os.environ[name], options)
+    for name, root in update.extras().items():
+        await update_repo(name, root, options)
 
     link_bin.main()

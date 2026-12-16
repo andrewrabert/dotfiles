@@ -714,27 +714,6 @@ async def ensure_flatpak_permissions():
             await flatpak.Flatpak.override_socket(app, socket)
 
 
-async def dump_installed_packages():
-    dotfiles_private = os.environ.get("DOTFILES_PRIVATE")
-    if not dotfiles_private:
-        return
-
-    output_file = (
-        pathlib.Path(dotfiles_private)
-        / "arch-linux"
-        / f"packages_{HOSTNAME}.txt"
-    )
-    installed = await pacman.Pacman.installed()
-    explicit = await pacman.Pacman.explicitly_installed()
-
-    lines = []
-    for name in sorted(installed):
-        reason = "explicit" if name in explicit else "dependency"
-        lines.append(f"{name} {reason}")
-
-    output_file.write_text("\n".join(lines) + "\n")
-
-
 async def ensure_flatpaks():
     if not shutil.which("flatpak"):
         return
@@ -804,7 +783,6 @@ async def main():
             await ensure_packages()
             await ensure_package_dependencies()
             await ensure_flatpaks()
-            await dump_installed_packages()
 
             await ensure_users_in_expected_groups()
 

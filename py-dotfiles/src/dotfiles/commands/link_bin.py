@@ -1,7 +1,7 @@
 import os
 import pathlib
 
-from dotfiles import fs, host
+from dotfiles import fs, host, update
 
 HOST_DIRS = {
     "aweber": ["scripts/mcp"],
@@ -9,14 +9,6 @@ HOST_DIRS = {
     "sol": ["scripts/media"],
     "phobos": ["scripts/mcp", "scripts/media"],
 }
-
-
-def extra_roots():
-    return [
-        pathlib.Path(os.environ[name])
-        for name in sorted(os.environ)
-        if name.startswith("DOTFILES_")
-    ]
 
 
 def is_executable_file(path):
@@ -85,6 +77,8 @@ def main():
     dest = primary / ".local/bin"
     dest.mkdir(parents=True, exist_ok=True)
 
-    sources = collect_sources(primary, extra_roots(), host.name(), dest)
+    sources = collect_sources(
+        primary, update.extras().values(), host.name(), dest
+    )
     install(collect_links(sources), dest)
     fs.link(primary / ".bin", dest)

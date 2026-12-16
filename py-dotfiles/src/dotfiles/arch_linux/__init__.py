@@ -173,9 +173,13 @@ async def main(repo, args):
     )
 
 
-async def main_99(repo, args):
+def require():
     if not pathlib.Path("/etc/arch-release").is_file():
         raise errors.UnsupportedUpdate()
+
+
+async def main_99(repo, args):
+    require()
     await process.run(
         "/usr/bin/python3",
         "-m",

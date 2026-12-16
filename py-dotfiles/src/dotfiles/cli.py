@@ -2,9 +2,11 @@
 
 import argparse
 import asyncio
+import pathlib
 import sys
 
 from dotfiles import errors, fs
+from dotfiles import update as updates
 from dotfiles.commands import (
     krita,
     link_bin,
@@ -39,6 +41,12 @@ def main():
         help="skip steps whose path matches PATTERN, e.g. 'private/*' (can be repeated)",
     )
     update_parser.add_argument(
+        "--add-extra",
+        nargs=2,
+        metavar=("NAME", "PATH"),
+        help="link the py-dotfiles package at PATH as extra NAME, then exit",
+    )
+    update_parser.add_argument(
         "-l",
         "--list",
         action="store_true",
@@ -60,6 +68,12 @@ def main():
     args = parser.parse_args()
     if args.command == "update" and args.list and args.script is not None:
         parser.error("--list takes no PATTERN")
+    if (
+        args.command == "update"
+        and args.add_extra
+        and (args.list or args.script is not None or args.skip)
+    ):
+        parser.error("--add-extra takes no other options")
     try:
         match args.command:
             case "kde":
@@ -81,7 +95,10 @@ def main():
             case "syncthing":
                 asyncio.run(syncthing.main(fs.dotfiles(), []))
             case "update":
-                if args.list:
+                if args.add_extra:
+                    name, package = args.add_extra
+                    updates.add_extra(name, pathlib.Path(package))
+                elif args.list:
                     asyncio.run(update.list_steps(args.skip))
                 else:
                     asyncio.run(
