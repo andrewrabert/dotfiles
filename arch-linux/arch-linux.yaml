@@ -182,7 +182,6 @@ roles:
       - kid3
       - krdc
       - krfb
-      - kubectl
       - kwinctrl
       - litra
       - lsdvd

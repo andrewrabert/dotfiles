@@ -203,7 +203,6 @@ if HOSTNAME in ("mars", "phobos"):
             "kid3",
             "krdc",
             "krfb",
-            "kubectl",
             "kwinctrl",
             "litra",
             "lsdvd",
@@ -667,7 +666,9 @@ async def ensure_using_systemd_resolved():
 
 async def ensure_users_in_expected_groups():
     for user, expected_groups in EXPECTED_GROUPS.items():
-        current_groups = {g.gr_name for g in grp.getgrall() if user in g.gr_mem}
+        current_groups = {
+            g.gr_name for g in grp.getgrall() if user in g.gr_mem
+        }
         for group in expected_groups - current_groups:
             await users.UserGroup.add_to_group(user, group)
 
@@ -720,7 +721,9 @@ async def dump_installed_packages():
         return
 
     output_file = (
-        pathlib.Path(dotfiles_private) / "arch-linux" / f"packages_{HOSTNAME}.txt"
+        pathlib.Path(dotfiles_private)
+        / "arch-linux"
+        / f"packages_{HOSTNAME}.txt"
     )
     packages = sorted(pacman.local_packages(), key=lambda p: p.name)
 
@@ -751,7 +754,9 @@ async def ensure_flatpaks():
 
 async def ensure_packages():
     expected_packages = set(EXPECTED_PACKAGES)
-    installed_packages = {package.name: package for package in pacman.local_packages()}
+    installed_packages = {
+        package.name: package for package in pacman.local_packages()
+    }
 
     missing = set()
     wrong_reason = set()
