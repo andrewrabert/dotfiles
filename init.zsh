@@ -28,5 +28,5 @@ for name in .zshenv .zshrc; do
     echo "$HOME/$name -> $repo/zsh/$name"
 done
 mkdir -p ~/.local/bin || exit
-ln -sf $repo/run_dotfiles.zsh ~/.local/bin/dotfiles || exit
-echo "$HOME/.local/bin/dotfiles -> $repo/run_dotfiles.zsh"
+ln -sf $repo/run_dotfiles.sh ~/.local/bin/dotfiles || exit
+echo "$HOME/.local/bin/dotfiles -> $repo/run_dotfiles.sh"
