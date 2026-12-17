@@ -1,0 +1,98 @@
+//! Build cjpegli from source.
+
+use crate::{errors, fs};
+use process::{Command, Output};
+
+const REPO_URL = "https://github.com/google/jpegli.git";
+const BREW_DEPS = ["giflib", "jpeg-turbo", "libpng", "openexr", "zlib"];
+const PREFIX_DEPS = ["giflib", "jpeg-turbo", "libpng", "zlib"];
+
+async fn cpu_count() {
+    if process::find("nproc")?.is_some() {
+        return Ok(Command::new("nproc", [])?.capture().await?.stdout.trim());
+    }
+    let counted = Command::new("sysctl", ["-n", "hw.logicalcpu"])?
+        .stderr(Output::Discard)
+        .allow_failure()
+        .capture()
+        .await?;
+    Ok(if counted.exit_code == 0 { counted.stdout.trim() } else { "4" })
+}
+
+pub fn new(repo, args) {
+    if host::os() != "macos" {
+        return Err(errors::UnsupportedUpdate);
+    }
+    Ok(async || update().await)
+}
+
+async fn update() {
+    let home = path::home()?;
+    let install_dir = path::join(home, ".local/share/jpegli")?;
+    let build_dir = path::join(install_dir, "build")?;
+    let built_commit_file = path::join(build_dir, ".built-commit")?;
+
+    if path::kind(path::join(install_dir, ".git")?)?.is_none() {
+        println!("Cloning jpegli...");
+        Command::new("git", [
+            "clone",
+            "--depth",
+            "1",
+            "--recurse-submodules",
+            "--shallow-submodules",
+            REPO_URL,
+            install_dir,
+        ])?.run().await?;
+    } else {
+        let remote = Command::new("git", ["-C", install_dir, "ls-remote", "origin", "main"])?
+            .allow_failure()
+            .capture()
+            .await?;
+        let remote_commit = match remote.stdout.split_once("\t") {
+            Some((commit, _)) => commit,
+            None => "",
+        };
+        if path::kind(built_commit_file)?.is_some() && files::read(built_commit_file)?.trim() == remote_commit {
+            println!("jpegli: already up to date ({remote_commit})");
+            return Ok(());
+        }
+        println!("Updating jpegli...");
+        for arguments in [
+            ["fetch", "--depth", "1", "origin", "main"],
+            ["reset", "--hard", "origin/main"],
+            ["submodule", "update", "--init", "--recursive", "--depth", "1", "--force"],
+        ] {
+            Command::new("git", arguments)?.cwd(install_dir).run().await?;
+        }
+    }
+
+    let head = Command::new("git", ["-C", install_dir, "rev-parse", "HEAD"])?.capture().await?;
+    let current_commit = head.stdout.trim();
+
+    let arguments = ["install", "--no-ask"];
+    arguments.extend(BREW_DEPS);
+    Command::new("brew", arguments)?.run().await?;
+
+    let prefixes = "";
+    for dependency in PREFIX_DEPS {
+        let prefix = Command::new("brew", ["--prefix", dependency])?.capture().await?.stdout.trim();
+        prefixes = if prefixes == "" { prefix } else { `${prefixes}:${prefix}` };
+    }
+
+    println!("Building jpegli ({current_commit})...");
+    fs::delete(build_dir)?;
+    directory::create(build_dir)?;
+    Command::new("cmake", ["-S", install_dir, "-B", build_dir, "-DCMAKE_BUILD_TYPE=Release", "-DBUILD_TESTING=OFF"])?
+        .env("CMAKE_PREFIX_PATH", prefixes)
+        .run()
+        .await?;
+    Command::new("cmake", ["--build", build_dir, "-j", cpu_count().await?])?
+        .env("CMAKE_PREFIX_PATH", prefixes)
+        .run()
+        .await?;
+
+    fs::link(path::join(home, ".local/bin/cjpegli")?, path::join(build_dir, "tools/cjpegli")?)?;
+    files::write(built_commit_file, `${current_commit}\n`)?;
+    println!("jpegli: built and installed cjpegli ({current_commit})");
+    Ok(())
+}

@@ -1,0 +1,91 @@
+//! Launch krita without its splash screen.
+
+use crate::errors;
+use process::Command;
+
+const WMCLASS = "org.kde.krita";
+
+/// The desktop files of krita in a directory, its main one first.
+fn desktop_files(directory) {
+    let found = [];
+    let main = path::join(directory, `${WMCLASS}.desktop`)?;
+    if path::kind(main)?.is_some() {
+        found.push(main);
+    }
+    found.extend(directory::glob(path::join(directory, `${WMCLASS}.*.desktop`)?)?);
+    Ok(found)
+}
+
+fn inject_nosplash(content) {
+    let injected = "";
+    let modified = false;
+    for line in content.trim_end().split("\n") {
+        if line.starts_with("Exec=") && !line.contains("--nosplash") {
+            line = match line.split_once(`${WMCLASS} `) {
+                Some((before, after)) => `${before}${WMCLASS} --nosplash ${after}`,
+                None => return Err("fail to add --nosplash"),
+            };
+            modified = true;
+        }
+        injected = `${injected}${line}\n`;
+    }
+    if !modified {
+        return Err("could not find Exec line");
+    }
+    Ok(injected)
+}
+
+pub fn new(repo, args) {
+    let sources = [];
+    if process::find("flatpak")?.is_some() {
+        for exports in [
+            path::join(path::data()?, "flatpak/exports/share/applications")?,
+            "/var/lib/flatpak/exports/share/applications",
+        ] {
+            // Without its main desktop file, krita is not installed there.
+            if path::kind(path::join(exports, `${WMCLASS}.desktop`)?)?.is_some() {
+                sources.extend(desktop_files(exports)?);
+            }
+        }
+    }
+    let names = [];
+    for source in sources {
+        names.push(path::name(source)?.unwrap());
+    }
+
+    let applications = path::join(path::data()?, "applications")?;
+    let stale = [];
+    for installed in desktop_files(applications)? {
+        let name = path::name(installed)?.unwrap();
+        if !names.iter().any(|wanted| wanted == name) {
+            stale.push(installed);
+        }
+    }
+    if sources.is_empty() && stale.is_empty() {
+        return Err(errors::UnsupportedUpdate);
+    }
+    Ok(async || update(sources, applications, stale).await)
+}
+
+async fn update(sources, applications, stale) {
+    let changed = 0;
+    directory::create(applications)?;
+    for source in sources {
+        let content = inject_nosplash(files::read(source)?)?;
+        let target = path::join(applications, path::name(source)?.unwrap())?;
+        if path::kind(target)?.is_some() && files::read(target)? == content {
+            continue;
+        }
+        files::write(target, content)?;
+        changed += 1;
+    }
+    for installed in stale {
+        files::delete(installed)?;
+        changed += 1;
+    }
+    if changed > 0 {
+        println!("updated {changed} krita desktop files");
+        Command::new("update-desktop-database", [])?.run().await?;
+    }
+    Ok(())
+}

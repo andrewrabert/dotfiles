@@ -1,0 +1,63 @@
+//! The dotfiles checkout, and links into it.
+
+use path::Kind;
+
+/// The directory of cli.rn.
+pub fn scripts() {
+    Ok(path::parent(symlink::resolve(script::path()?)?)?.unwrap())
+}
+
+/// The dotfiles checkout, which cli.rn is in as rune-dotfiles/bin/cli.rn.
+pub fn dotfiles() {
+    let package = path::parent(scripts()?)?.unwrap();
+    Ok(path::parent(package)?.unwrap())
+}
+
+/// The path with every symlink followed, or as it is if nothing is there.
+pub fn realpath(path) {
+    match symlink::resolve(path) {
+        Ok(resolved) => resolved,
+        Err(_) => path,
+    }
+}
+
+/// Deletes a file, a symlink, or a directory and all that is in it.
+pub fn delete(path) {
+    match path::kind(path)? {
+        Some(Kind::Directory) => directory::delete(path),
+        _ => files::delete(path),
+    }
+}
+
+/// Makes the path a symlink to the target, in place of what is there.
+pub fn link(path, target) {
+    if let Some(Kind::Symlink) = path::kind(path)? {
+        if symlink::target(path)? == target {
+            return Ok(());
+        }
+    }
+    delete(path)?;
+    directory::create(path::parent(path)?.unwrap())?;
+    symlink::create(path, target)
+}
+
+/// Where PATH has the program, leaving out one directory.
+pub fn which_outside(program, excluded) {
+    for directory in env::get("PATH")?.unwrap_or("").split(":") {
+        if directory == "" || realpath(directory) == realpath(excluded) {
+            continue;
+        }
+        let candidate = path::join(directory, program)?;
+        match symlink::resolve(candidate) {
+            Ok(file) => {
+                if let Some(Kind::File) = path::kind(file)? {
+                    if files::mode(file)? & 0o111 != 0 {
+                        return Ok(Some(candidate));
+                    }
+                }
+            }
+            Err(_) => {}
+        }
+    }
+    Ok(None)
+}

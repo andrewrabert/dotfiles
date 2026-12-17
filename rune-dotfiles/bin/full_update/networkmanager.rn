@@ -1,0 +1,33 @@
+//! Install the NetworkManager dispatcher scripts.
+
+use crate::errors;
+use process::{Command, Output};
+
+const TARGET_DIR = "/etc/NetworkManager/dispatcher.d";
+
+pub fn new(repo, args) {
+    if process::find("nmcli")?.is_none() {
+        return Err(errors::UnsupportedUpdate);
+    }
+    Ok(async || {
+        for source in directory::list(path::join(repo, "networkmanager/dispatcher.d")?)? {
+            let target = path::join(TARGET_DIR, path::name(source)?.unwrap())?;
+            // Not 0 either if there is no target yet.
+            let compared = Command::new("diff", [source, target])?
+                .stdout(Output::Discard)
+                .stderr(Output::Discard)
+                .allow_failure()
+                .run()
+                .await?;
+            if compared.exit_code != 0 {
+                println!("Syncing {target}");
+                Command::new("sudo", ["mkdir", "-p", TARGET_DIR])?.run().await?;
+                Command::new("sudo", ["cp", source, target])?.run().await?;
+            }
+            if files::owner(target)? != "root" || files::group(target)? != "root" {
+                Command::new("sudo", ["chown", "root:root", target])?.run().await?;
+            }
+        }
+        Ok(())
+    })
+}

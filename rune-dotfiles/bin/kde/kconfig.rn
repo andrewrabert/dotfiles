@@ -1,0 +1,14 @@
+//! KDE's configuration files.
+
+use process::Command;
+
+/// Sets a key, and has the running programs read it.
+pub async fn kwriteconfig6(file, groups, key, value) {
+    let arguments = ["--file", file];
+    for group in groups {
+        arguments.extend(["--group", group]);
+    }
+    arguments.extend(["--key", key, "--notify", value]);
+    Command::new("kwriteconfig6", arguments)?.run().await?;
+    Ok(())
+}

@@ -1,0 +1,19 @@
+//! Link the mpv configuration.
+
+use crate::{errors, fs};
+
+pub fn new(repo, args) {
+    let target = path::join(path::home()?, ".config/mpv")?;
+    if process::find("mpv")?.is_none() {
+        fs::delete(target)?;
+        return Err(errors::UnsupportedUpdate);
+    }
+    Ok(async || {
+        let source = path::join(repo, "mpv")?;
+        if fs::realpath(target) != source {
+            println!("Linking configuration ...");
+            fs::link(target, source)?;
+        }
+        Ok(())
+    })
+}

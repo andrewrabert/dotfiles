@@ -1,0 +1,40 @@
+//! Update nvm, and node with it.
+
+use crate::errors;
+use cli::{Arg, ArgAction};
+use process::{Command, Output};
+
+const NVM_SCRIPT = "set -e
+. ./nvm.sh
+nvm install node --latest-npm
+npm install -g npm@latest
+NVM_SYMLINK_CURRENT=true nvm use node
+";
+
+pub fn new(repo, args) {
+    let matches = cli::Command::new("30-nvm")
+        .about("Update nvm and node")
+        .arg(Arg::new("force").long("force").short('f').help("Force installation").action(ArgAction::SetTrue))
+        .try_get_matches_from(args)?;
+    let data = env::get("XDG_DATA_DIR")?.unwrap_or(path::join(path::home()?, ".local/share")?);
+    let install_dir = path::join(data, "nvm")?;
+    if !matches.get_flag("force") && path::kind(install_dir)?.is_none() {
+        return Err(errors::UnsupportedUpdate);
+    }
+    Ok(async || update(data, install_dir).await)
+}
+
+async fn update(data, install_dir) {
+    if path::kind(install_dir)?.is_none() {
+        directory::create(data)?;
+        Command::new("git", ["clone", "https://github.com/creationix/nvm", install_dir])?
+            .stdout(Output::Discard)
+            .run()
+            .await?;
+    } else {
+        Command::new("git", ["clean", "-fd"])?.cwd(install_dir).run().await?;
+        Command::new("git", ["pull"])?.cwd(install_dir).run().await?;
+    }
+    Command::new("sh", ["-c", NVM_SCRIPT])?.cwd(install_dir).run().await?;
+    Ok(())
+}

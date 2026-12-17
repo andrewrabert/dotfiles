@@ -1,0 +1,28 @@
+//! Update sol's services.
+
+use crate::{errors, fs, host};
+use process::Command;
+
+pub fn new(repo, args) {
+    if host::name()? != "sol" {
+        return Err(errors::UnsupportedUpdate);
+    }
+    Ok(async || update(repo).await)
+}
+
+async fn update(repo) {
+    let home = path::home()?;
+    let target = path::join(home, ".config/systemd")?;
+    let source = path::join(repo, "systemd")?;
+    if fs::realpath(target) != source {
+        fs::link(target, source)?;
+    }
+
+    Command::new("git-auto-update", [path::join(home, "src/nullsum/ar/sol-docker")?])?.run().await?;
+    Command::new("sol-docker", ["pull"])?.run().await?;
+    Command::new("sol-repotool", ["update"])?.run().await?;
+
+    println!(":: Generating NVIDIA CDI spec");
+    Command::new("sudo", ["nvidia-ctk", "cdi", "generate", "--output=/etc/cdi/nvidia.yaml"])?.run().await?;
+    Ok(())
+}

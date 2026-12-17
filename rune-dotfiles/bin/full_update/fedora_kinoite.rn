@@ -1,0 +1,56 @@
+//! Upgrade Fedora Kinoite.
+
+use crate::errors;
+use cli::{Arg, ArgAction};
+use process::Command;
+use regex::Regex;
+
+pub fn new(repo, args) {
+    let matches = cli::Command::new("10-fedora-kinoite")
+        .about("Upgrade Fedora Kinoite")
+        .arg(Arg::new("rebase").long("rebase").help("Rebase to newest Fedora version if available").action(ArgAction::SetTrue))
+        .try_get_matches_from(args)?;
+    if process::find("rpm-ostree")?.is_none() {
+        return Err(errors::UnsupportedUpdate);
+    }
+    Ok(async || update(matches.get_flag("rebase")).await)
+}
+
+/// The newest Fedora version that has a Kinoite.
+async fn latest_version() {
+    let refs = Command::new("ostree", ["--repo=/ostree/repo", "remote", "refs", "fedora"])?.capture().await?;
+    let separator = Regex::new("[:/]")?;
+    let number = Regex::new("^[0-9]+$")?;
+    let latest = 0;
+    for line in refs.stdout_lines() {
+        let fields = separator.split(line);
+        if fields.len() >= 5 && fields[4] == "kinoite" && number.is_match(fields[2]) {
+            let version = fields[2].parse::<i64>()?;
+            if version > latest {
+                latest = version;
+            }
+        }
+    }
+    if latest == 0 {
+        return Err("the fedora remote has no kinoite");
+    }
+    Ok(latest)
+}
+
+async fn update(rebase) {
+    let release = env::read_file("/etc/os-release")?;
+    let current = release["VERSION_ID"].parse::<i64>()?;
+    let latest = latest_version().await?;
+    if current < latest {
+        if rebase {
+            println!("Rebasing from Fedora {current} to {latest}");
+            Command::new("sudo", ["rpm-ostree", "rebase", `fedora:fedora/${latest}/x86_64/kinoite`])?.run().await?;
+            return Ok(());
+        }
+        terminal::eprintln(
+            `WARNING: Fedora ${latest} is available (currently on ${current}); pass --rebase to upgrade`,
+        )?;
+    }
+    Command::new("sudo", ["rpm-ostree", "upgrade"])?.run().await?;
+    Ok(())
+}

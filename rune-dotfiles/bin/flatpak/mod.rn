@@ -1,0 +1,53 @@
+//! Flatpak apps and what they may use.
+
+use process::{Command, Output};
+use std::collections::HashSet;
+
+pub async fn list_installed() {
+    let listed = Command::new("flatpak", ["list", "--app", "--columns=application"])?
+        .stderr(Output::Discard)
+        .allow_failure()
+        .capture()
+        .await?;
+    if listed.exit_code != 0 {
+        return Ok(HashSet::new());
+    }
+    Ok(listed.stdout_lines().iter().map(|line| line.trim()).filter(|app| app != "").collect::<HashSet>())
+}
+
+/// What the app may use of a kind, such as "filesystems" or "sockets".
+pub async fn permissions(app, kind) {
+    let shown = Command::new("flatpak", ["info", "--show-permissions", "--user", app])?
+        .stderr(Output::Discard)
+        .allow_failure()
+        .capture()
+        .await?;
+    let permissions = HashSet::new();
+    if shown.exit_code != 0 {
+        return Ok(permissions);
+    }
+    for line in shown.stdout_lines() {
+        match line.trim().split_once("=") {
+            Some((name, values)) if name == kind => {
+                permissions.extend(values.split(";").map(|value| value.trim()).filter(|value| value != ""));
+            }
+            _ => {}
+        }
+    }
+    Ok(permissions)
+}
+
+pub async fn install(remote, app) {
+    Command::new("flatpak", ["install", "-y", "--user", remote, app])?.run().await?;
+    Ok(())
+}
+
+pub async fn override_filesystem(app, path) {
+    Command::new("flatpak", ["override", "--user", app, `--filesystem=${path}`])?.run().await?;
+    Ok(())
+}
+
+pub async fn override_socket(app, socket) {
+    Command::new("flatpak", ["override", "--user", app, `--socket=${socket}`])?.run().await?;
+    Ok(())
+}

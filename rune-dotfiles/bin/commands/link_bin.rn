@@ -1,0 +1,79 @@
+//! Link the scripts this machine uses into the dotfiles bin.
+
+use crate::{fs, host, update};
+use path::Kind;
+
+/// The script directories that only some hosts use.
+fn host_directories(hostname) {
+    match hostname {
+        "aweber" => ["scripts/mcp"],
+        "mars" => ["scripts/media"],
+        "sol" => ["scripts/media"],
+        "phobos" => ["scripts/mcp", "scripts/media"],
+        _ => [],
+    }
+}
+
+/// Where scripts come from: a later source overrides an earlier one.
+fn collect_sources(primary, extras, hostname, dest) {
+    let sources = [path::join(primary, `scripts/hosts/${hostname}`)?];
+    for (_, root) in extras {
+        sources.push(path::join(root, `scripts/hosts/${hostname}`)?);
+    }
+    for scripts in directory::list(path::join(primary, "scripts/commands")?)? {
+        let command = path::name(scripts)?.unwrap();
+        if fs::which_outside(command, dest)?.is_some() {
+            sources.push(scripts);
+        }
+    }
+    sources.push(path::join(primary, "scripts/terminal")?);
+    for (_, root) in extras {
+        sources.push(path::join(root, "scripts/terminal")?);
+    }
+    for directory in host_directories(hostname) {
+        sources.push(path::join(primary, directory)?);
+    }
+    Ok(sources)
+}
+
+/// The script, or what it is a symlink to.
+fn link_target(script) {
+    match path::kind(script)? {
+        Some(Kind::Symlink) => path::join(path::parent(script)?.unwrap(), symlink::target(script)?),
+        _ => Ok(script),
+    }
+}
+
+/// What each name in the bin links to.
+fn collect_links(sources) {
+    let links = #{};
+    for source in sources {
+        let scripts = match path::kind(fs::realpath(source))? {
+            Some(Kind::Directory) => directory::list(source)?,
+            Some(_) => [source],
+            None => [],
+        };
+        for script in scripts {
+            let name = path::name(script)?.unwrap();
+            links[name] = link_target(script)?;
+        }
+    }
+    Ok(links)
+}
+
+pub fn main() {
+    let primary = fs::dotfiles()?;
+    let dest = path::join(primary, ".local/bin")?;
+    directory::create(dest)?;
+
+    let links = collect_links(collect_sources(primary, update::extras()?, host::name()?, dest)?)?;
+    for link in directory::list(dest)? {
+        if links.get(path::name(link)?.unwrap()).is_none() {
+            files::delete(link)?;
+        }
+    }
+    for (name, target) in links.iter() {
+        fs::link(path::join(dest, name)?, target)?;
+    }
+    fs::link(path::join(primary, ".bin")?, dest)
+}

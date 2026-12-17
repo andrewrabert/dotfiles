@@ -1,0 +1,2 @@
+/// An update that is not for this machine.
+pub struct UnsupportedUpdate;

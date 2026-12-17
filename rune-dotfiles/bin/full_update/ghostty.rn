@@ -1,0 +1,33 @@
+//! Link the ghostty configuration.
+
+use crate::{errors, fs};
+
+pub fn new(repo, args) {
+    let macos = host::os() == "macos";
+    let target = path::join(
+        path::home()?,
+        if macos { "Library/Application Support/com.mitchellh.ghostty" } else { ".config/ghostty" },
+    )?;
+    let installed = if macos {
+        path::kind("/Applications/Ghostty.app")?.is_some()
+    } else {
+        process::find("ghostty")?.is_some()
+    };
+    if !installed {
+        fs::delete(target)?;
+        return Err(errors::UnsupportedUpdate);
+    }
+    Ok(async || {
+        let source = path::join(repo, "ghostty")?;
+        if fs::realpath(target) != source {
+            println!("Linking configuration ...");
+            fs::link(target, source)?;
+        }
+        let config_local = path::join(source, "config-local")?;
+        if macos {
+            files::write(config_local, "config-file = config-macos\n")
+        } else {
+            files::delete(config_local)
+        }
+    })
+}

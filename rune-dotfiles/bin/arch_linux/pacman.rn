@@ -1,0 +1,46 @@
+//! Pacman's packages.
+
+use process::Command;
+use std::collections::HashSet;
+
+/// What "pacman -T" exits with if some dependencies are not satisfied.
+const UNSATISFIED = 127;
+
+pub async fn installed() {
+    let listed = Command::new("pacman", ["-Qq"])?.capture().await?;
+    Ok(listed.stdout_lines().iter().collect::<HashSet>())
+}
+
+pub async fn explicitly_installed() {
+    let listed = Command::new("pacman", ["-Qqe"])?.capture().await?;
+    Ok(listed.stdout_lines().iter().collect::<HashSet>())
+}
+
+/// The dependencies that no installed package provides.
+pub async fn unsatisfied(dependencies) {
+    let arguments = ["-T", "--"];
+    arguments.extend(dependencies);
+    let tested = Command::new("pacman", arguments)?.allow_failure().capture().await?;
+    if tested.exit_code != 0 && tested.exit_code != UNSATISFIED {
+        return Err(`pacman -T exited with ${tested.exit_code}`);
+    }
+    Ok(tested.stdout_lines())
+}
+
+/// Installs packages, with more options such as "--asdeps".
+pub async fn install(packages, options) {
+    let arguments = ["pacman", "-S", "--needed", "--overwrite", "*"];
+    arguments.extend(options);
+    arguments.push("--");
+    arguments.extend(packages);
+    Command::new("sudo", arguments)?.run().await?;
+    Ok(())
+}
+
+/// Marks packages as "--asexplicit" or "--asdeps".
+pub async fn set_reason(packages, reason) {
+    let arguments = ["pacman", "-D", reason, "--"];
+    arguments.extend(packages);
+    Command::new("sudo", arguments)?.run().await?;
+    Ok(())
+}

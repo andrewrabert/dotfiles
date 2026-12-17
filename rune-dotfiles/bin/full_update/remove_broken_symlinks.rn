@@ -1,0 +1,20 @@
+//! Remove the symlinks in ~/.local/bin that lead nowhere.
+
+use path::Kind;
+
+pub fn new(repo, args) {
+    Ok(async || {
+        let directory = path::join(path::home()?, ".local/bin")?;
+        if path::kind(directory)?.is_none() {
+            return Ok(());
+        }
+        for link in directory::list(directory)? {
+            if let Some(Kind::Symlink) = path::kind(link)? {
+                if symlink::resolve(link).is_err() {
+                    files::delete(link)?;
+                }
+            }
+        }
+        Ok(())
+    })
+}

@@ -1,0 +1,30 @@
+//! Link the MIME types and the apps that open them.
+
+use crate::{errors, fs};
+use path::Kind;
+use process::Command;
+
+pub fn new(repo, args) {
+    let home = path::home()?;
+    let mimeapps = path::join(home, ".config/mimeapps.list")?;
+    let mime_dir = path::join(home, ".local/share/mime")?;
+    if process::find("update-mime-database")?.is_none() {
+        fs::delete(mimeapps)?;
+        fs::delete(mime_dir)?;
+        return Err(errors::UnsupportedUpdate);
+    }
+    Ok(async || {
+        fs::link(mimeapps, path::join(repo, "mimeapps/mimeapps.list")?)?;
+
+        let packages = path::join(mime_dir, "packages")?;
+        let source = path::join(repo, "shared-mime-info/packages")?;
+        if fs::realpath(packages) != source {
+            if let Some(Kind::Directory) = path::kind(fs::realpath(packages))? {
+                return Err(`${packages} unexpectedly exists`);
+            }
+            fs::link(packages, source)?;
+        }
+        Command::new("update-mime-database", [mime_dir])?.allow_failure().run().await?;
+        Ok(())
+    })
+}

@@ -1,0 +1,30 @@
+//! Have each synced folder ignore what the ignore file synced inside it says.
+
+use crate::errors;
+
+const STIGNORE_INCLUDE = [
+    ("syncthing/default", ".syncthing/ignore_default_folder.txt"),
+    ("storage/shared", "syncthing/default/.syncthing/ignore_android.txt"),
+];
+
+pub fn new(repo, args) {
+    let synced = [];
+    for (folder, include) in STIGNORE_INCLUDE {
+        let folder = path::join(path::home()?, folder)?;
+        if path::kind(path::join(folder, ".stfolder")?)?.is_some() {
+            synced.push((path::join(folder, ".stignore")?, `#include ${include}\n`));
+        }
+    }
+    if synced.is_empty() {
+        return Err(errors::UnsupportedUpdate);
+    }
+    Ok(async || {
+        for (stignore, contents) in synced {
+            if path::kind(stignore)?.is_none() || files::read(stignore)? != contents {
+                println!("Writing {stignore}");
+                files::write(stignore, contents)?;
+            }
+        }
+        Ok(())
+    })
+}

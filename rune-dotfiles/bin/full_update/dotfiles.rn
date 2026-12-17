@@ -1,0 +1,101 @@
+//! Bring each dotfiles repo up to date with its remote, and the system files with the repos.
+
+use crate::commands::link_bin;
+use crate::update;
+use cli::{Arg, ArgAction};
+use path::Kind;
+use process::{Command, Output};
+use terminal::Color;
+
+async fn sudo_test(flag, path) {
+    let tested = Command::new("sudo", ["test", flag, path])?.allow_failure().run().await?;
+    Ok(tested.exit_code == 0)
+}
+
+async fn is_same(source, target) {
+    if !sudo_test("-f", target).await? {
+        return Ok(false);
+    }
+    let compared = Command::new("sudo", ["diff", source, target])?
+        .stdout(Output::Discard)
+        .stderr(Output::Discard)
+        .allow_failure()
+        .run()
+        .await?;
+    Ok(compared.exit_code == 0)
+}
+
+/// Copies the files of non-user/TAG to where they are on the system.
+async fn update_non_user(root, tag, verbose) {
+    let backup_root = path::join(root, `non-user/${tag}`)?;
+    if path::kind(backup_root)?.is_none() {
+        return Ok(());
+    }
+    for source in directory::walk(backup_root)? {
+        if let Some(Kind::File) = path::kind(source)? {
+            let target = source.get(backup_root.len()..).unwrap();
+            if sudo_test("-L", target).await? {
+                let warning = `Warning: ${target} is a symlink but source is not, skipping`;
+                terminal::println(terminal::colored(warning, Color::Blue))?;
+            } else if !is_same(source, target).await? {
+                println!("Syncing {target}");
+                Command::new("sudo", ["mkdir", "-p", path::parent(target)?.unwrap()])?.run().await?;
+                Command::new("sudo", ["cp", source, target])?.run().await?;
+            } else if verbose {
+                println!("Found {tag} {target}");
+            }
+        }
+    }
+    Ok(())
+}
+
+async fn update_repo(name, root, host, matches, no_push) {
+    terminal::println(terminal::colored(`Updating ${name} (${root})...`, Color::Magenta))?;
+    if !matches.get_flag("no-pull") {
+        let arguments = ["auto-update"];
+        if no_push {
+            arguments.push("--no-push");
+        }
+        arguments.push(root);
+        Command::new("git", arguments)?.run().await?;
+    }
+    if matches.get_flag("system") {
+        terminal::println(terminal::colored(`Updating non-user files ${name} (${root})...`, Color::Magenta))?;
+        if process::find("sudo")?.is_some() {
+            update_non_user(root, host, matches.get_flag("verbose")).await?;
+            if process::find("pacman")?.is_some() {
+                update_non_user(root, "_archlinux", matches.get_flag("verbose")).await?;
+            }
+        }
+    }
+    Ok(())
+}
+
+pub fn new(repo, args) {
+    let matches = cli::Command::new("00-dotfiles")
+        .about("Update the dotfiles repos")
+        .arg(Arg::new("no-pull").long("no-pull").help("Leave the repos as they are").action(ArgAction::SetTrue))
+        .arg(Arg::new("no-push").long("no-push").help("Disable git push").action(ArgAction::SetTrue))
+        .arg(Arg::new("system").long("system").help("Also install system files").action(ArgAction::SetTrue))
+        .arg(Arg::new("verbose").long("verbose").short('v').help("Also name the system files that are up to date").action(ArgAction::SetTrue))
+        .try_get_matches_from(args)?;
+    let host = env::get("HOST_DOTFILES")?.unwrap_or("");
+    if host == "" {
+        return Err("HOST_DOTFILES is not set");
+    }
+    Ok(async || update_repos(repo, host, matches).await)
+}
+
+async fn update_repos(repo, host, matches) {
+    let origin = Command::new("git", ["-C", repo, "remote", "get-url", "origin"])?.capture().await?;
+    let no_push = matches.get_flag("no-push") || origin.stdout.starts_with("https://");
+
+    if process::find("git-auto-update")?.is_none() {
+        link_bin::main()?;
+    }
+    update_repo("DOTFILES", repo, host, matches, no_push).await?;
+    for (name, root) in update::extras()? {
+        update_repo(name, root, host, matches, no_push).await?;
+    }
+    link_bin::main()
+}

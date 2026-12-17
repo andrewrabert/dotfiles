@@ -1,0 +1,725 @@
+//! What an Arch Linux machine is expected to have.
+
+use crate::arch_linux::pacman;
+use crate::{errors, flatpak, fs, host, systemd, users};
+use process::Command;
+use std::collections::HashSet;
+
+fn is_one_of(hostname, hosts) {
+    hosts.iter().any(|host| host == hostname)
+}
+
+fn expected_packages(hostname) {
+    let packages = ["logrotate"];
+    if is_one_of(hostname, ["sol", "mars", "phobos"]) {
+        packages.extend([
+            "7zip",
+            "aria2",
+            "aweber-cli",
+            "base",
+            "base-devel",
+            "bat",
+            "bind", // dig
+            "busybox",
+            "cabextract",
+            "cargo-outdated",
+            "cdemu-client",
+            "clang", // for clang-format
+            "claude-code",
+            "crun",
+            "cuetools",
+            "curlie",
+            "devtools",
+            "dolphin-emu-tool",
+            "dosfstools",
+            "e2fsprogs",
+            "efibootmgr",
+            "efivar",
+            "epub-tools-bin",
+            "exfatprogs",
+            "fd",
+            "ffmpeg",
+            "fzf",
+            "gifsicle",
+            "git",
+            "git-lfs",
+            "github-cli",
+            "guestfs-tools",
+            "hdparm",
+            "htop",
+            "hyperfine",
+            "iftop",
+            "imagemagick",
+            "inetutils", // hostname command
+            "innoextract",
+            "iperf3",
+            "iw",
+            "jpegoptim",
+            "jq",
+            "just",
+            "less",
+            "libva-utils", // vainfo command
+            "libvips",
+            "mac",
+            "man-db",
+            "mediainfo",
+            "moreutils",
+            "mp3val",
+            "mpv",
+            "neovim",
+            "nfs-utils",
+            "nmap",
+            "nsz",
+            "ntfs-3g",
+            "openbsd-netcat",
+            "openssh",
+            "opus-tools",
+            "oxipng",
+            "pacman-contrib",
+            "pbzip2",
+            "perl-image-exiftool",
+            "pi",
+            "pigz",
+            "pixz",
+            "pkgfile",
+            "prek",
+            "prettier",
+            "pwgen",
+            "python",
+            "rclone",
+            "reflector",
+            "ripgrep",
+            "rsync",
+            "ruff",
+            "rustup",
+            "speedtest-go",
+            "sshfs",
+            "sshuttle",
+            "stylua",
+            "svgo",
+            "syncthing",
+            "tcpdump",
+            "time",
+            "tmux",
+            "tokei",
+            "traceroute",
+            "transmission-cli",
+            "tree-sitter-cli", // for neovim plugins
+            "ty",
+            "typescript-language-server",
+            "unace",
+            "unrar",
+            "unshield",
+            "unzip",
+            "usbutils",
+            "uv",
+            "vorbis-tools",
+            "which",
+            "wl-clipboard",
+            "xsel",
+            "yazi",
+            "yt-dlp",
+            "zip",
+            "zola",
+            "zsh",
+        ]);
+    }
+    packages.push(if hostname == "sol" { "iptables-nft" } else { "iptables" });
+    if is_one_of(hostname, ["mars", "phobos", "lounge-htpc"]) {
+        packages.extend([
+            "firefox",
+            "gamescope",
+            "gwenview",
+            "jellium-desktop-git",
+            "kwalletmanager",
+            "noto-fonts",
+            "steam",
+            "ttf-hack",
+        ]);
+    }
+    if hostname == "phobos" {
+        packages.extend([
+            "fastflowlm",
+            "fprintd",
+            "lemonade-server",
+        ]);
+    }
+    if is_one_of(hostname, ["mars", "phobos"]) {
+        packages.extend([
+            "86box",
+            "amd-ucode",
+            "android-tools",
+            "ark",
+            "audacity",
+            "avidemux-qt",
+            "chromium",
+            "discimagecreator",
+            "discover",
+            "docker",
+            "docker-compose",
+            "dolphin",
+            "dosbox-staging",
+            "dvd+rw-tools",
+            "evtest",
+            "flatpak-builder",
+            "flatpak-kcm",
+            "ghidra",
+            "ghostty",
+            "gifski",
+            "gimp",
+            "google-chrome",
+            "gparted",
+            "inkscape",
+            "kcolorchooser",
+            "kdeconnect",
+            "kid3",
+            "krdc",
+            "krfb",
+            "kwinctrl",
+            "litra",
+            "lsdvd",
+            "makemkv",
+            "meson",
+            "mkvalidator",
+            "mkvtoolnix-gui",
+            "mpv-mpris",
+            "nvme-cli",
+            "obs-studio",
+            "okular",
+            "ollama-vulkan",
+            "plasma-keyboard",
+            "plasma-login-manager",
+            "plasma6-runners-emojirunner",
+            "plasma6-runners-markdown-bookmarks-git",
+            "podman",
+            "powertop",
+            "print-manager",
+            "radeontop",
+            "rawtherapee",
+            "realtime-privileges",
+            "rife-ncnn-vulkan-bin",
+            "rocm-hip-sdk",
+            "rocm-opencl-runtime",
+            "rz-ghidra",
+            "spectacle",
+            "thunderbird",
+            "typst",
+            "udiskie",
+            "upx",
+            "virt-manager",
+            "vlc",
+            "vulkan-radeon", // amdgpu
+            "vulkan-virtio",
+            "wine",
+            "wireshark-qt",
+            "xboxdrv",
+            "paru",
+        ]);
+    }
+    if has_efi_shell(hostname) {
+        packages.push("edk2-shell");
+    }
+    if is_one_of(hostname, ["lounge-htpc", "mars"]) {
+        packages.extend(["linux", "linux-headers"]);
+    }
+    if is_one_of(hostname, ["lounge-htpc", "mars", "phobos"]) {
+        packages.extend(["plymouth", "plymouth-kcm"]);
+    }
+    if hostname == "mars" {
+        packages.push("digikam");
+    }
+    if is_one_of(hostname, ["lounge-htpc", "phobos", "sol"]) {
+        packages.extend(["linux-lts", "linux-lts-headers"]);
+    }
+    packages.iter().collect::<HashSet>()
+}
+
+/// The dependencies to have along with each package, if it is installed.
+fn expected_package_dependencies(hostname) {
+    let dependencies = #{
+        "86box": [
+            "86box-roms",
+        ],
+        "android-tools": [
+            "android-udev",
+        ],
+        "ark": [
+            "7zip",
+            "arj",
+            "lrzip",
+            "lzop",
+            "unarchiver",
+            "unrar",
+        ],
+        "asusctl": [
+            "supergfxctl",
+        ],
+        "breeze": [
+            "breeze-gtk",
+        ],
+        "cdemu-daemon": [
+            "pulse-native-provider",
+            if hostname == "sol" { "vhba-module-dkms" } else { "vhba-module" },
+        ],
+        "cmake": [
+            "ninja",
+        ],
+        "devtools": [
+            "bat",
+            "btrfs-progs",
+            "nvchecker",
+        ],
+        "digikam": [
+            "hugin",
+            "qt6-imageformats",
+        ],
+        "dolphin": [
+            "ffmpegthumbs",
+            "kde-cli-tools",
+            "kdegraphics-thumbnailers",
+            "kio-admin",
+            "konsole",
+            "purpose",
+        ],
+        "gimp": [
+            "alsa-lib",
+            "cfitsio",
+            "ghostscript",
+            "gjs",
+            "gutenprint",
+            "gvfs",
+        ],
+        "gwenview": [
+            "kimageformats",
+            "qt6-imageformats",
+        ],
+        "gparted": [
+            "btrfs-progs",
+            "dosfstools",
+            "exfatprogs",
+            "f2fs-tools",
+            "gpart",
+            "mtools",
+            "ntfs-3g",
+            "polkit",
+            "udftools",
+            "xfsprogs",
+            "xorg-xhost",
+        ],
+        "libvips": [
+            "imagemagick",
+            "libheif",
+            "libjxl",
+            "openslide",
+            "poppler-glib",
+            "python",
+        ],
+        "neovim": [
+            "wl-clipboard",
+        ],
+        "networkmanager": [
+            "bluez",
+            "dhcpcd",
+            "dnsmasq",
+            "iptables",
+            "iwd",
+            "nftables",
+            "systemd-resolvconf",
+        ],
+        "libvirt": [
+            "dmidecode",
+            "dnsmasq",
+            "gettext",
+            "iptables",
+            "lvm2",
+            "qemu-desktop",
+            "swtpm",
+        ],
+        "kcrash": [
+            "drkonqi",
+        ],
+        "krita": [
+            "kimageformats",
+            "krita-plugin-gmic",
+            "kseexpr",
+            "libheif",
+            "libjxl",
+            "libmypaint",
+            "poppler-qt6",
+            "python-pyqt6",
+        ],
+        "lutris": [
+            "fluidsynth",
+            "gamemode",
+            "gvfs",
+            "innoextract",
+            "lib32-gamemode",
+            "lib32-vkd3d",
+            "lib32-vulkan-icd-loader",
+            "python-protobuf",
+            "vkd3d",
+            "vulkan-icd-loader",
+            "vulkan-tools",
+            "wine",
+            "xorg-xgamma",
+        ],
+        "noto-fonts": [
+            "noto-fonts-cjk",
+            "noto-fonts-emoji",
+            "noto-fonts-extra",
+        ],
+        "okular": [
+            "ebook-tools",
+            "kdegraphics-mobipocket",
+            "unrar",
+        ],
+        "perl-image-exiftool": [
+            "perl-archive-zip",
+            "perl-io-compress-brotli",
+        ],
+        "pipewire": [
+            "pipewire-alsa",
+            "pipewire-jack",
+            "pipewire-pulse",
+        ],
+        "plasma-desktop": [
+            "bluedevil",
+            "kscreen",
+            "packagekit-qt6",
+            "plasma-nm",
+            "plasma-pa",
+        ],
+        "plasma-workspace": [
+            "xdg-desktop-portal-gtk",
+        ],
+        "print-manager": [
+            "system-config-printer",
+        ],
+        "powerdevil": [
+            "power-profiles-daemon",
+        ],
+        "python": [
+            "python-setuptools",
+            "python-pip",
+            "sqlite",
+            "xz",
+            "tk",
+        ],
+        "python-aiohttp": [
+            "python-aiodns",
+        ],
+        "udiskie": [
+            "libappindicator",
+        ],
+        "vulkan-radeon": [
+            "lib32-vulkan-radeon",
+        ],
+        "wine": [
+            "alsa-plugins",
+            "cups",
+            "dosbox",
+            "gnutls",
+            "gst-plugins-bad",
+            "gst-plugins-base",
+            "gst-plugins-base-libs",
+            "gst-plugins-good",
+            "gst-plugins-ugly",
+            "libgphoto2",
+            "libpulse",
+            "libxcomposite",
+            "libxinerama",
+            "opencl-icd-loader",
+            "pcsclite",
+            "samba",
+            "sane",
+            "sdl2-compat",
+            "unixodbc",
+            "v4l-utils",
+            "wine-gecko",
+            "wine-mono",
+        ],
+        "xdg-utils": [
+            // needed to correctly identify .cbz as application/vnd.comicbook+zip
+            "perl-file-mimeinfo",
+        ],
+        "yazi": [
+            "7zip",
+            "chafa",
+            "fd",
+            "ffmpeg",
+            "fzf",
+            "imagemagick",
+            "jq",
+            "poppler",
+            "ripgrep",
+            "wl-clipboard",
+            "zoxide",
+        ],
+        "yt-dlp": [
+            "aria2",
+            "atomicparsley",
+            "ffmpeg",
+            "python-brotli",
+            "python-brotlicffi",
+            "python-pycryptodome",
+            "python-pycryptodomex",
+            "python-pyxattr",
+            "python-secretstorage",
+            "python-websockets",
+            "python-xattr",
+            "rtmpdump",
+            "yt-dlp-ejs",
+        ],
+    };
+    if is_one_of(hostname, ["mars", "phobos"]) {
+        dependencies["podman"] = [
+            "apparmor",
+            "btrfs-progs",
+            "fuse-overlayfs",
+            "podman-compose",
+            "slirp4netns",
+        ];
+        dependencies["docker"] = [
+            "btrfs-progs",
+            "docker-buildx",
+            "pigz",
+        ];
+    }
+    dependencies
+}
+
+/// The apps to have from each remote.
+fn expected_flatpaks(hostname) {
+    let flatpaks = [];
+    if is_one_of(hostname, ["mars", "phobos"]) {
+        flatpaks.push(("flathub", [
+            "com.bitwarden.desktop",
+            "com.bitwig.BitwigStudio",
+            "com.valvesoftware.Steam.CompatibilityTool.Proton-GE",
+            "im.riot.Riot",
+            "md.obsidian.Obsidian",
+            "org.equeim.Tremotesf",
+            "org.fooyin.fooyin",
+            "org.prismlauncher.PrismLauncher",
+            "org.signal.Signal",
+        ]));
+    }
+    flatpaks
+}
+
+/// The paths each app may use.
+fn expected_flatpak_filesystems(hostname) {
+    // Note: using :ro will always result in a portal path like /run/user/1000/doc/74ae3507/Library
+    match hostname {
+        // portal paths are not consistent,
+        // likely due to /storage being an NFS mount.
+        // eg. it could initially be /run/user/1000/doc/74ae3507/Library, but change to /run/user/1000/doc/efd6054f after a reboot
+        "mars" => Ok([("org.fooyin.fooyin", ["/storage/Audio/Library"])]),
+        "phobos" => Ok([("org.fooyin.fooyin", [`${path::home()?}/Audio/Library/:ro`])]),
+        _ => Ok([]),
+    }
+}
+
+/// The sockets each app may use.
+const EXPECTED_FLATPAK_SOCKETS = [("md.obsidian.Obsidian", ["wayland"])];
+
+/// The groups each user is in.
+fn expected_groups(hostname) {
+    let groups = [];
+    if hostname == "lounge-htpc" {
+        groups.push(("lounge-htpc", [
+            "audio",
+            "games",
+            "nopasswdlogin",
+            // "realtime",
+            "video",
+            "wheel",
+        ]));
+    }
+    if is_one_of(hostname, ["mars", "phobos"]) {
+        groups.push(("ar", [
+            "audio",
+            "cdemu",
+            "docker",
+            "games", // for proton to automatically set niceness
+            "realtime",
+            "libvirt",
+            "libvirt-qemu",
+            "storage",
+            "video",
+            "wheel",
+        ]));
+    }
+    groups
+}
+
+fn expected_services(hostname) {
+    let services = ["fstrim.timer", "logrotate.timer", "systemd-timesyncd.service"];
+    if is_one_of(hostname, ["mars", "phobos"]) {
+        services.extend(["avahi-daemon.service", "cups.service", "plasmalogin.service"]);
+    }
+    if has_efi_shell(hostname) {
+        services.push("systemd-boot-update.service");
+    }
+    if is_one_of(hostname, ["lounge-htpc", "phobos", "sol"]) {
+        services.push("smb.service");
+    }
+    services
+}
+
+fn has_efi_shell(hostname) {
+    is_one_of(hostname, ["mars", "phobos", "lounge-htpc", "sol"])
+}
+
+async fn ensure_packages(hostname) {
+    let expected = expected_packages(hostname);
+    let installed = pacman::installed().await?;
+    let explicit = pacman::explicitly_installed().await?;
+
+    let missing = [];
+    let wrong_reason = [];
+    for package in expected {
+        if !installed.contains(package) {
+            missing.push(package);
+        } else if !explicit.contains(package) {
+            wrong_reason.push(package);
+        }
+    }
+    if !missing.is_empty() {
+        println!("Installing missing packages ...");
+        pacman::install(missing, []).await?;
+    }
+    if !wrong_reason.is_empty() {
+        println!("Marking packages as explicitly installed ...");
+        pacman::set_reason(wrong_reason, "--asexplicit").await?;
+    }
+    Ok(())
+}
+
+async fn ensure_package_dependencies(hostname) {
+    let installed = pacman::installed().await?;
+    let expected = HashSet::new();
+    for (package, dependencies) in expected_package_dependencies(hostname).iter() {
+        if installed.contains(package) {
+            expected.extend(dependencies);
+        }
+    }
+    let missing = pacman::unsatisfied(expected).await?;
+    if !missing.is_empty() {
+        println!("Installing missing dependencies ...");
+        pacman::install(missing, ["--asdeps"]).await?;
+    }
+    Ok(())
+}
+
+async fn ensure_flatpak_permissions(hostname) {
+    let installed = flatpak::list_installed().await?;
+    for (app, filesystems) in expected_flatpak_filesystems(hostname)? {
+        if !installed.contains(app) {
+            continue;
+        }
+        let current = flatpak::permissions(app, "filesystems").await?;
+        for filesystem in filesystems {
+            // Flatpak leaves out the slash before a :ro or :rw suffix.
+            if !current.contains(filesystem.replace("/:", ":")) {
+                println!("Granting {app} access to {filesystem}");
+                flatpak::override_filesystem(app, filesystem).await?;
+            }
+        }
+    }
+    for (app, sockets) in EXPECTED_FLATPAK_SOCKETS {
+        if !installed.contains(app) {
+            continue;
+        }
+        let current = flatpak::permissions(app, "sockets").await?;
+        for socket in sockets {
+            if !current.contains(socket) {
+                println!("Granting {app} socket {socket}");
+                flatpak::override_socket(app, socket).await?;
+            }
+        }
+    }
+    Ok(())
+}
+
+async fn ensure_flatpaks(hostname) {
+    if process::find("flatpak")?.is_none() {
+        return Ok(());
+    }
+    let installed = flatpak::list_installed().await?;
+    for (remote, apps) in expected_flatpaks(hostname) {
+        for app in apps {
+            if !installed.contains(app) {
+                println!("Installing missing flatpak {app} from {remote}");
+                flatpak::install(remote, app).await?;
+            }
+        }
+    }
+    ensure_flatpak_permissions(hostname).await
+}
+
+async fn ensure_users_in_expected_groups(hostname) {
+    for (user, groups) in expected_groups(hostname) {
+        for group in groups {
+            if !users::is_in_group(user, group)? {
+                users::add_to_group(user, group).await?;
+            }
+        }
+    }
+    Ok(())
+}
+
+async fn ensure_services(hostname) {
+    let services = expected_services(hostname);
+    if pacman::installed().await?.contains("power-profiles-daemon") {
+        services.push("power-profiles-daemon.service");
+    }
+    for service in services {
+        systemd::enable_now(service).await?;
+    }
+    Ok(())
+}
+
+async fn ensure_using_systemd_resolved() {
+    let source = "/run/systemd/resolve/stub-resolv.conf";
+    let target = "/etc/resolv.conf";
+    if fs::realpath(target) != source {
+        println!("Linking {target} to {source}");
+        Command::new("sudo", ["ln", "-sfn", source, target])?.run().await?;
+    }
+    Ok(())
+}
+
+async fn install_efi_shell() {
+    let source = "/usr/share/edk2-shell/x64/Shell_Full.efi";
+    let target = "/boot/shellx64.efi";
+    // Not 0 either if there is no target yet.
+    let compared = Command::new("sudo", ["cmp", "--silent", source, target])?.allow_failure().run().await?;
+    if compared.exit_code != 0 {
+        println!("Installing {target}");
+        Command::new("sudo", ["cp", source, target])?.run().await?;
+    }
+    Ok(())
+}
+
+pub fn new(repo, args) {
+    if path::kind("/etc/arch-release")?.is_none() {
+        return Err(errors::UnsupportedUpdate);
+    }
+    Ok(async || update(host::name()?).await)
+}
+
+async fn update(hostname) {
+    ensure_packages(hostname).await?;
+    ensure_package_dependencies(hostname).await?;
+    ensure_flatpaks(hostname).await?;
+    ensure_users_in_expected_groups(hostname).await?;
+    ensure_services(hostname).await?;
+    if is_one_of(hostname, ["mars", "phobos"]) {
+        ensure_using_systemd_resolved().await?;
+    }
+    if has_efi_shell(hostname) {
+        install_efi_shell().await?;
+    }
+    Ok(())
+}

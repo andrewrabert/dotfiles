@@ -1,0 +1,14 @@
+//! Build git-sync's cache.
+
+use crate::errors;
+use process::Command;
+
+pub fn new(repo, args) {
+    if process::find("git-sync")?.is_none() {
+        return Err(errors::UnsupportedUpdate);
+    }
+    Ok(async || {
+        Command::new("git-sync", ["--build-cache"])?.run().await?;
+        Ok(())
+    })
+}

@@ -1,0 +1,19 @@
+//! Link podman's registries.
+
+use crate::{errors, fs};
+
+pub fn new(repo, args) {
+    if process::find("podman")?.is_none() {
+        return Err(errors::UnsupportedUpdate);
+    }
+    Ok(async || {
+        let source = path::join(repo, "podman/registries.conf")?;
+        let config_dir = path::join(path::home()?, ".config/containers")?;
+        let target = path::join(config_dir, "registries.conf")?;
+        if fs::realpath(target) != source {
+            directory::create(config_dir)?;
+            symlink::create(target, source)?;
+        }
+        Ok(())
+    })
+}

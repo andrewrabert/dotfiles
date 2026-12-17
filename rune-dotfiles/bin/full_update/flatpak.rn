@@ -1,0 +1,26 @@
+//! Update the flatpak apps.
+
+use crate::errors;
+use process::Command;
+
+const FLATHUB_URL = "https://flathub.org/repo/flathub.flatpakrepo";
+
+pub fn new(repo, args) {
+    if process::find("flatpak")?.is_none() {
+        return Err(errors::UnsupportedUpdate);
+    }
+    Ok(async || {
+        for install_type in ["--user", "--system"] {
+            println!("flatpak: {install_type}");
+            for arguments in [
+                ["remote-add", install_type, "--if-not-exists", "flathub", FLATHUB_URL],
+                ["update", install_type, "--assumeyes"],
+                // flatpak repair --user
+                ["uninstall", "--unused", install_type, "--assumeyes"],
+            ] {
+                Command::new("flatpak", arguments)?.allow_failure().run().await?;
+            }
+        }
+        Ok(())
+    })
+}

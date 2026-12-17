@@ -1,0 +1,17 @@
+//! Install ty on Termux.
+
+use crate::errors;
+use process::Command;
+
+pub fn new(repo, args) {
+    // hostname is not set to anything useful
+    if process::find("termux-info")?.is_none() {
+        return Err(errors::UnsupportedUpdate);
+    }
+    Ok(async || {
+        if process::find("ty")?.is_none() {
+            Command::new("pkg", ["install", "ty"])?.run().await?;
+        }
+        Ok(())
+    })
+}
