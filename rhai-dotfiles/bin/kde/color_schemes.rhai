@@ -5,7 +5,7 @@
 import "text" as text;
 
 // #fcfcfc, dimmed to 40%.
-const DARK_INACTIVE = "#646464";
+private fn dark_inactive() { "#646464" }
 
 fn titlebars() {
     let terminal_colors = #{
@@ -28,7 +28,7 @@ fn titlebars() {
             colors: #{
                 Dark: #{
                     active: #{ background: "#181a1d" },
-                    inactive: #{ background: "#181a1d", foreground: global::DARK_INACTIVE },
+                    inactive: #{ background: "#181a1d", foreground: dark_inactive() },
                 },
                 Light: #{
                     active: #{ background: "#ffffff" },
@@ -61,7 +61,7 @@ fn titlebars() {
             colors: #{
                 Dark: #{
                     active: #{ background: "#393939" },
-                    inactive: #{ background: "#2a2a2a", foreground: global::DARK_INACTIVE },
+                    inactive: #{ background: "#2a2a2a", foreground: dark_inactive() },
                 },
             },
         },
@@ -74,7 +74,7 @@ fn titlebars() {
             colors: #{
                 Dark: #{
                     active: #{ background: "#191919" },
-                    inactive: #{ background: "#191919", foreground: global::DARK_INACTIVE },
+                    inactive: #{ background: "#191919", foreground: dark_inactive() },
                 },
             },
         },
@@ -84,7 +84,7 @@ fn titlebars() {
             colors: #{
                 Dark: #{
                     active: #{ background: "#000000" },
-                    inactive: #{ background: "#000000", foreground: global::DARK_INACTIVE },
+                    inactive: #{ background: "#000000", foreground: dark_inactive() },
                 },
             },
         },
@@ -94,7 +94,7 @@ fn titlebars() {
             colors: #{
                 Dark: #{
                     active: #{ background: "#2e2e32" },
-                    inactive: #{ background: "#222226", foreground: global::DARK_INACTIVE },
+                    inactive: #{ background: "#222226", foreground: dark_inactive() },
                 },
             },
         },

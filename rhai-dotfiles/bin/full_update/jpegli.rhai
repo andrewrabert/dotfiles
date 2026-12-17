@@ -3,9 +3,9 @@
 import "fs" as fs;
 import "text" as text;
 
-const REPO_URL = "https://github.com/google/jpegli.git";
-const BREW_DEPS = ["giflib", "jpeg-turbo", "libpng", "openexr", "zlib"];
-const PREFIX_DEPS = ["giflib", "jpeg-turbo", "libpng", "zlib"];
+private fn repo_url() { "https://github.com/google/jpegli.git" }
+private fn brew_deps() { ["giflib", "jpeg-turbo", "libpng", "openexr", "zlib"] }
+private fn prefix_deps() { ["giflib", "jpeg-turbo", "libpng", "zlib"] }
 
 fn cpu_count() {
     if process::find("nproc") != () {
@@ -39,7 +39,7 @@ fn run(plan) {
             "1",
             "--recurse-submodules",
             "--shallow-submodules",
-            global::REPO_URL,
+            repo_url(),
             install_dir,
         ]).run();
     } else {
@@ -66,11 +66,11 @@ fn run(plan) {
     let current_commit = text::trimmed(head.stdout);
 
     let arguments = ["install", "--no-ask"];
-    arguments += global::BREW_DEPS;
+    arguments += brew_deps();
     process::command("brew", arguments).run();
 
     let prefixes = "";
-    for dependency in global::PREFIX_DEPS {
+    for dependency in prefix_deps() {
         let prefix = text::trimmed(process::command("brew", ["--prefix", dependency]).capture().stdout);
         prefixes = if prefixes == "" { prefix } else { `${prefixes}:${prefix}` };
     }

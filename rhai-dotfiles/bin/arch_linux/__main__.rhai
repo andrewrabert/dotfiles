@@ -526,7 +526,7 @@ fn expected_flatpak_filesystems(hostname) {
 }
 
 // The sockets each app may use.
-const EXPECTED_FLATPAK_SOCKETS = [#{ app: "md.obsidian.Obsidian", sockets: ["wayland"] }];
+private fn expected_flatpak_sockets() { [#{ app: "md.obsidian.Obsidian", sockets: ["wayland"] }] }
 
 /// The groups each user is in.
 fn expected_groups(hostname) {
@@ -640,7 +640,7 @@ fn ensure_flatpak_permissions(hostname) {
             }
         }
     }
-    for expected in global::EXPECTED_FLATPAK_SOCKETS {
+    for expected in expected_flatpak_sockets() {
         if !(expected.app in installed) {
             continue;
         }

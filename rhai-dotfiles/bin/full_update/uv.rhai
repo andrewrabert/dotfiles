@@ -1,11 +1,11 @@
 //! Update uv's tools, and the dotfiles' uv scripts.
 
-const UV_URL = "https://astral.sh/uv/install.sh";
+private fn uv_url() { "https://astral.sh/uv/install.sh" }
 
 fn install_uv_sh() {
-    print(`Installing uv from ${global::UV_URL}`);
+    print(`Installing uv from ${uv_url()}`);
     let scratch = temp::file();
-    process::command("curl", ["-LsSf", "-o", scratch.path, global::UV_URL]).run();
+    process::command("curl", ["-LsSf", "-o", scratch.path, uv_url()]).run();
     files::set_mode(scratch.path, 0o755);
     process::command(scratch.path, []).env("INSTALLER_NO_MODIFY_PATH", "1").run();
     print("Successfully installed uv");

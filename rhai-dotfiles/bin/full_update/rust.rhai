@@ -2,14 +2,14 @@
 
 import "fs" as fs;
 
-const RUSTUP_URL = "https://sh.rustup.rs";
+private fn rustup_url() { "https://sh.rustup.rs" }
 
 fn install_rustup_sh() {
     let cargo_home = path::join(path::home(), ".cargo");
     env::set("CARGO_HOME", cargo_home);
-    print(`Installing rustup from ${global::RUSTUP_URL}`);
+    print(`Installing rustup from ${rustup_url()}`);
     let scratch = temp::file();
-    process::command("curl", ["-o", scratch.path, global::RUSTUP_URL]).run();
+    process::command("curl", ["-o", scratch.path, rustup_url()]).run();
     files::set_mode(scratch.path, 0o755);
     process::command(scratch.path, ["-y", "--no-modify-path"])
         .env("RUSTUP_INIT_SKIP_PATH_CHECK", "yes")

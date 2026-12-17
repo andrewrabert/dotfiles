@@ -2,8 +2,8 @@
 
 import "fs" as fs;
 
-const SSHD_CONFIG = "/data/data/com.termux/files/usr/etc/ssh/sshd_config";
-const SSHD_CONFIG_TEXT = "PrintMotd no\nPasswordAuthentication no\nSubsystem sftp /data/data/com.termux/files/usr/libexec/sftp-server\n";
+private fn sshd_config() { "/data/data/com.termux/files/usr/etc/ssh/sshd_config" }
+private fn sshd_config_text() { "PrintMotd no\nPasswordAuthentication no\nSubsystem sftp /data/data/com.termux/files/usr/libexec/sftp-server\n" }
 
 fn prepare(repo, args) {
     if process::find("termux-info") == () {
@@ -26,9 +26,9 @@ fn run(repo) {
     process::command("pkg", ["install", "-y", "openssh", "termux-services"]).run();
     process::command("sv-enable", ["sshd"]).run();
 
-    if path::kind(global::SSHD_CONFIG) != () {
+    if path::kind(sshd_config()) != () {
         print("Linking sshd configuration ...");
-        files::write(global::SSHD_CONFIG, global::SSHD_CONFIG_TEXT);
+        files::write(sshd_config(), sshd_config_text());
     }
 
     // yes | termux-setup-storage

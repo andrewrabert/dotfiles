@@ -1,13 +1,15 @@
 //! Have each synced folder ignore what the ignore file synced inside it says.
 
-const STIGNORE_INCLUDE = [
+private fn stignore_include() {
+    [
     #{ folder: "syncthing/default", include: ".syncthing/ignore_default_folder.txt" },
     #{ folder: "storage/shared", include: "syncthing/default/.syncthing/ignore_android.txt" },
-];
+]
+}
 
 fn prepare(repo, args) {
     let synced = [];
-    for ignored in global::STIGNORE_INCLUDE {
+    for ignored in stignore_include() {
         let folder = path::join(path::home(), ignored.folder);
         if path::kind(path::join(folder, ".stfolder")) != () {
             synced.push(#{ stignore: path::join(folder, ".stignore"), contents: "#include " + ignored.include + "\n" });

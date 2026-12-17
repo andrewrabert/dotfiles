@@ -1,6 +1,6 @@
 //! Install the NetworkManager dispatcher scripts.
 
-const TARGET_DIR = "/etc/NetworkManager/dispatcher.d";
+private fn target_dir() { "/etc/NetworkManager/dispatcher.d" }
 
 fn prepare(repo, args) {
     if process::find("nmcli") == () {
@@ -13,7 +13,7 @@ fn run(plan) {
     let repo = plan.repo;
 
     for source in directory::list(path::join(repo, "networkmanager/dispatcher.d")) {
-        let target = path::join(global::TARGET_DIR, path::name(source));
+        let target = path::join(target_dir(), path::name(source));
         // Not 0 either if there is no target yet.
         let compared = process::command("diff", [source, target])
             .stdout(process::DISCARD)
@@ -22,7 +22,7 @@ fn run(plan) {
             .run();
         if compared.exit_code != 0 {
             print(`Syncing ${target}`);
-            process::command("sudo", ["mkdir", "-p", global::TARGET_DIR]).run();
+            process::command("sudo", ["mkdir", "-p", target_dir()]).run();
             process::command("sudo", ["cp", source, target]).run();
         }
         if files::owner(target) != "root" || files::group(target) != "root" {

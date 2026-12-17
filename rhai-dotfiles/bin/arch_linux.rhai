@@ -2,9 +2,9 @@
 
 import "fs" as fs;
 
-const KEY_ID = "952DF315E396E06A";
-const PARU_URL = "https://aur.archlinux.org/cgit/aur.git/snapshot/paru.tar.gz";
-const PKGEXT = ".pkg.tar";
+private fn key_id() { "952DF315E396E06A" }
+private fn paru_url() { "https://aur.archlinux.org/cgit/aur.git/snapshot/paru.tar.gz" }
+private fn pkgext() { ".pkg.tar" }
 
 fn announce(message) {
     terminal::println(terminal::colored(`${message} ...`, terminal::MAGENTA));
@@ -31,11 +31,11 @@ fn install_paru() {
 
     announce("Building paru from AUR");
     let build = temp::directory();
-    let snapshot = process::command("curl", [global::PARU_URL]).stdout(process::CAPTURE_BYTES).run();
+    let snapshot = process::command("curl", [paru_url()]).stdout(process::CAPTURE_BYTES).run();
     process::command("tar", ["-zxv"]).cwd(build.path).stdin(snapshot.stdout).run();
     process::command("makepkg", ["-s", "--install", "--noconfirm"])
         .cwd(path::join(build.path, "paru"))
-        .env("PKGEXT", global::PKGEXT)
+        .env("PKGEXT", pkgext())
         .run();
 }
 
@@ -48,7 +48,7 @@ fn update_aur(aur) {
     }
     if aur {
         announce(`Updating ${outdated.len()} AUR packages`);
-        process::command("paru", ["-Sua", "--noconfirm", "--devel"]).env("PKGEXT", global::PKGEXT).run();
+        process::command("paru", ["-Sua", "--noconfirm", "--devel"]).env("PKGEXT", pkgext()).run();
         return;
     }
     warn(`⚠️  ${outdated.len()} AUR package(s) have updates available:`);
@@ -80,7 +80,7 @@ fn run(plan) {
         fs::link(target, source);
     }
 
-    let key = process::command("pacman-key", ["--list-keys", global::KEY_ID])
+    let key = process::command("pacman-key", ["--list-keys", key_id()])
         .stdout(process::DISCARD)
         .stderr(process::DISCARD)
         .allow_failure()
@@ -88,7 +88,7 @@ fn run(plan) {
     if key.exit_code != 0 {
         announce("Adding personal GPG key to pacman keyring");
         process::command("sudo", ["pacman-key", "--add", "/etc/pacman.d/ar.asc"]).run();
-        process::command("sudo", ["pacman-key", "--lsign-key", global::KEY_ID]).run();
+        process::command("sudo", ["pacman-key", "--lsign-key", key_id()]).run();
     }
 
     if process::find("paru") == () {

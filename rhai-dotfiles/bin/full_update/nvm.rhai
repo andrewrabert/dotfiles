@@ -1,11 +1,13 @@
 //! Update nvm, and node with it.
 
-const NVM_SCRIPT = `set -e
+private fn nvm_script() {
+    `set -e
 . ./nvm.sh
 nvm install node --latest-npm
 npm install -g npm@latest
 NVM_SYMLINK_CURRENT=true nvm use node
-`;
+`
+}
 
 fn prepare(repo, args) {
     let matches = cli::command("30-nvm")
@@ -33,5 +35,5 @@ fn run(plan) {
         process::command("git", ["clean", "-fd"]).cwd(install_dir).run();
         process::command("git", ["pull"]).cwd(install_dir).run();
     }
-    process::command("sh", ["-c", global::NVM_SCRIPT]).cwd(install_dir).run();
+    process::command("sh", ["-c", nvm_script()]).cwd(install_dir).run();
 }

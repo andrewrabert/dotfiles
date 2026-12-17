@@ -2,7 +2,8 @@
 
 import "macos/homebrew" as homebrew;
 
-const EXPECTED_PACKAGES = [
+private fn expected_packages() {
+    [
     "aria2",
     "ast-grep",
     "bat",
@@ -48,7 +49,8 @@ const EXPECTED_PACKAGES = [
     "zip",
     "zsh",
     "zstd",
-];
+]
+}
 
 fn prepare(repo, args) {
     if host::os() != "macos" {
@@ -59,7 +61,7 @@ fn prepare(repo, args) {
 
 fn run(plan) {
     let installed = homebrew::get_installed();
-    let missing = global::EXPECTED_PACKAGES.filter(|wanted| !(wanted in installed));
+    let missing = expected_packages().filter(|wanted| !(wanted in installed));
     if process::find("docker") != () && !("docker-completion" in installed) {
         missing.push("docker-completion");
     }

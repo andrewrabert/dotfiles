@@ -2,7 +2,7 @@
 
 import "fs" as fs;
 
-const REPOS = ["tinted-shell"];
+private fn repos() { ["tinted-shell"] }
 
 fn prepare(repo, args) {
     #{}
@@ -13,7 +13,7 @@ fn run(plan) {
     let base_dir = path::join(data, "tinted-theming");
     directory::create(base_dir);
 
-    for theme_repo in global::REPOS {
+    for theme_repo in repos() {
         let repo_dir = path::join(base_dir, theme_repo);
         if path::kind(repo_dir) == () {
             process::command("git", ["clone", `https://github.com/tinted-theming/${theme_repo}`, repo_dir])

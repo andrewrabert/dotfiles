@@ -1,7 +1,7 @@
 //! Pacman's packages.
 
 // What "pacman -T" exits with if some dependencies are not satisfied.
-const UNSATISFIED = 127;
+private fn unsatisfied_exit_code() { 127 }
 
 fn installed() {
     process::command("pacman", ["-Qq"]).capture().stdout_lines()
@@ -16,7 +16,7 @@ fn unsatisfied(dependencies) {
     let arguments = ["-T", "--"];
     arguments += dependencies;
     let tested = process::command("pacman", arguments).allow_failure().capture();
-    if tested.exit_code != 0 && tested.exit_code != global::UNSATISFIED {
+    if tested.exit_code != 0 && tested.exit_code != unsatisfied_exit_code() {
         throw `pacman -T exited with ${tested.exit_code}`;
     }
     tested.stdout_lines()

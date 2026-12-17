@@ -2,21 +2,21 @@
 
 import "text" as text;
 
-const WMCLASS = "org.kde.krita";
+private fn wmclass() { "org.kde.krita" }
 
 /// The desktop files of krita in a directory, its main one first.
 fn desktop_files(applications) {
     let found = [];
-    let main_file = path::join(applications, `${global::WMCLASS}.desktop`);
+    let main_file = path::join(applications, `${wmclass()}.desktop`);
     if path::kind(main_file) != () {
         found.push(main_file);
     }
-    found += directory::glob(path::join(applications, `${global::WMCLASS}.*.desktop`));
+    found += directory::glob(path::join(applications, `${wmclass()}.*.desktop`));
     found
 }
 
 fn inject_nosplash(content) {
-    let launcher = `${global::WMCLASS} `;
+    let launcher = `${wmclass()} `;
     let injected = "";
     let modified = false;
     for line in text::trimmed(content).split("\n") {
@@ -25,7 +25,7 @@ fn inject_nosplash(content) {
             if at < 0 {
                 throw "fail to add --nosplash";
             }
-            line = `${line.sub_string(0, at)}${global::WMCLASS} --nosplash ${line.sub_string(at + launcher.len())}`;
+            line = `${line.sub_string(0, at)}${wmclass()} --nosplash ${line.sub_string(at + launcher.len())}`;
             modified = true;
         }
         injected += line + "\n";
@@ -44,7 +44,7 @@ fn prepare(repo, args) {
             "/var/lib/flatpak/exports/share/applications",
         ] {
             // Without its main desktop file, krita is not installed there.
-            if path::kind(path::join(exports, `${global::WMCLASS}.desktop`)) != () {
+            if path::kind(path::join(exports, `${wmclass()}.desktop`)) != () {
                 sources += desktop_files(exports);
             }
         }

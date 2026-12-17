@@ -5,10 +5,10 @@ import "extras" as extras;
 import "machine" as machine;
 import "text" as text;
 
-const BREW_GNUBIN = "/opt/homebrew/opt/coreutils/libexec/gnubin";
-const PIKVM = "pikvm";
-const PIKVM_SCRIPTS = ["00-dotfiles", "10-pikvm", "60-tmux", "60-zsh"];
-const ZSH_OVERRIDE = "if [ -f ~/.zshenv.local ]; then . ~/.zshenv.local; fi && echo \"$HOST_DOTFILES\"";
+private fn brew_gnubin() { "/opt/homebrew/opt/coreutils/libexec/gnubin" }
+private fn pikvm() { "pikvm" }
+private fn pikvm_scripts() { ["00-dotfiles", "10-pikvm", "60-tmux", "60-zsh"] }
+private fn zsh_override() { "if [ -f ~/.zshenv.local ]; then . ~/.zshenv.local; fi && echo \"$HOST_DOTFILES\"" }
 
 fn announce(message) {
     terminal::println(terminal::colored(message, terminal::YELLOW));
@@ -17,7 +17,7 @@ fn announce(message) {
 fn resolve_host() {
     let name = machine::name();
     if process::find("zsh") != () {
-        let zsh = process::command("zsh", ["-lic", global::ZSH_OVERRIDE]).env("HOST_DOTFILES", name).capture();
+        let zsh = process::command("zsh", ["-lic", zsh_override()]).env("HOST_DOTFILES", name).capture();
         name = text::trimmed(zsh.stdout);
     }
     if process::find("hostnamectl") != () {
@@ -32,9 +32,9 @@ fn resolve_host() {
 
 fn setup_environment(hostname) {
     env::set("HOST_DOTFILES", hostname);
-    if path::kind(global::BREW_GNUBIN) != () {
+    if path::kind(brew_gnubin()) != () {
         let directories = env::get("PATH") ?? "";
-        env::set("PATH", `${global::BREW_GNUBIN}:${directories}`);
+        env::set("PATH", `${brew_gnubin()}:${directories}`);
     }
 }
 
@@ -56,7 +56,7 @@ fn all_steps(hostname) {
         let names = repo.updates.keys();
         names.sort();
         for name in names {
-            if hostname == global::PIKVM && !(name in global::PIKVM_SCRIPTS) {
+            if hostname == pikvm() && !(name in pikvm_scripts()) {
                 continue;
             }
             steps.push(#{ path: `${repo.source}/${name}`, repo: repo.repo, update_module: repo.updates[name] });
@@ -84,7 +84,7 @@ fn run_steps(steps, hostname, skip, pattern, args) {
         }
         let step_args = if pattern != () {
             args
-        } else if step.path == "public/00-dotfiles" && hostname != global::PIKVM {
+        } else if step.path == "public/00-dotfiles" && hostname != pikvm() {
             ["--system"]
         } else {
             []
@@ -123,7 +123,7 @@ fn main(skip, pattern, args) {
             throw `no update step matches ${pattern}`;
         }
     }
-    if hostname == global::PIKVM && is_read_only_root() {
+    if hostname == pikvm() && is_read_only_root() {
         process::command("rw", []).run();
         try {
             run_steps(steps, hostname, skip, pattern, args);
