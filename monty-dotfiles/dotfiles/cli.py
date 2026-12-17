@@ -67,10 +67,10 @@ async def run_update(new):
 
 
 async def main():
-    given = cli.parse(COMMAND)
-    arguments = given.arguments
+    args = cli.parse(COMMAND)
+    arguments = args.arguments
     try:
-        match given.command:
+        match args.command:
             case "kde":
                 await run_update(settings.new)
             case "kde-color-schemes":

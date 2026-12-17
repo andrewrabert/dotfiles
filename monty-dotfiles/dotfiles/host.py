@@ -1,9 +1,8 @@
 """The machine's name in the dotfiles."""
 
 import os
-
-import bertbox
+import socket
 
 
 def name():
-    return os.environ.get("HOST_DOTFILES") or bertbox.host.name()
+    return os.environ.get("HOST_DOTFILES") or socket.gethostname()

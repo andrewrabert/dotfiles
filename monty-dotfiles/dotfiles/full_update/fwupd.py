@@ -1,26 +1,23 @@
 """Say which firmware has updates."""
 
-from bertbox import process
+import shutil
 
-from dotfiles import errors
+from dotfiles import errors, process, sudo
 
 
 def new(repo, args):
-    if not process.find("fwupdmgr"):
+    if not shutil.which("fwupdmgr"):
         return errors.UnsupportedUpdate()
 
     async def run():
-        await process.run(
-            "sudo", "fwupdmgr", "refresh", "--force", check=False
-        )
+        await sudo.run("fwupdmgr", "refresh", "--force", check=False)
         # Captured, as fwupdmgr asks whether to upload a report otherwise.
-        updates = await process.run(
-            "sudo",
+        result = await sudo.run(
             "fwupdmgr",
             "get-updates",
             check=False,
-            stdout=process.CAPTURE,
+            stdout=process.PIPE,
         )
-        print(updates.stdout, end="")
+        print(result.stdout.decode(), end="")
 
     return run

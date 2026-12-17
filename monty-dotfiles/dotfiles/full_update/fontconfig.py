@@ -1,13 +1,15 @@
 """Link the fontconfig configuration."""
 
-from bertbox import process, user
+import shutil
+
+from bertbox import user
 
 from dotfiles import errors, fs
 
 
 def new(repo, args):
     target = user.home() / ".config/fontconfig"
-    if not process.find("fc-list"):
+    if not shutil.which("fc-list"):
         fs.delete(target)
         return errors.UnsupportedUpdate()
 

@@ -1,10 +1,11 @@
 """Set up Termux."""
 
 import pathlib
+import shutil
 
-from bertbox import files, process, user
+from bertbox import files, user
 
-from dotfiles import errors, fs
+from dotfiles import errors, fs, process
 
 SSHD_CONFIG = pathlib.Path(
     "/data/data/com.termux/files/usr/etc/ssh/sshd_config"
@@ -14,12 +15,12 @@ PasswordAuthentication no
 Subsystem sftp /data/data/com.termux/files/usr/libexec/sftp-server
 """
 # The answer to every question.
-YES = "y\n" * 1000
+YES = b"y\n" * 1000
 SHARED_STORAGE = pathlib.Path("/storage/emulated/0")
 
 
 def new(repo, args):
-    if not process.find("termux-info"):
+    if not shutil.which("termux-info"):
         return errors.UnsupportedUpdate()
 
     async def run():

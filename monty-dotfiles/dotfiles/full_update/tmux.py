@@ -1,13 +1,15 @@
 """Link the tmux configuration."""
 
-from bertbox import process, user
+import shutil
+
+from bertbox import user
 
 from dotfiles import errors, fs
 
 
 def new(repo, args):
     target = user.home() / ".tmux.conf"
-    if not process.find("tmux"):
+    if not shutil.which("tmux"):
         fs.delete(target)
         return errors.UnsupportedUpdate()
 

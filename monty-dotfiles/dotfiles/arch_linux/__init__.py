@@ -1,10 +1,13 @@
 """Update Arch Linux's packages."""
 
+import os
 import pathlib
+import shutil
+import tempfile
 
-from bertbox import cli, directory, process, user
+from bertbox import cli, user
 
-from dotfiles import color, errors, fs, sudo
+from dotfiles import color, errors, fs, process, sudo
 from dotfiles.arch_linux import pacman
 
 COMMAND = cli.command(
@@ -32,58 +35,60 @@ def warn(message):
 
 async def install_paru():
     log("Syncing package databases")
-    await process.run("sudo", "pacman", "-Sy")
+    await sudo.run("pacman", "-Sy")
 
-    known = await process.run(
+    result = await process.run(
         "pacman",
         "-Si",
         "paru",
         check=False,
-        stdout=process.DISCARD,
-        stderr=process.DISCARD,
+        stdout=process.DEVNULL,
+        stderr=process.DEVNULL,
     )
-    if not known.exit_code:
+    if not result.returncode:
         log("Installing paru from repositories")
-        await process.run(
-            "sudo", "pacman", "-S", "--needed", "--noconfirm", "paru"
-        )
+        await sudo.run("pacman", "-S", "--needed", "--noconfirm", "paru")
         return
 
     log("Building paru from AUR")
-    build = directory.temporary()
+    build = pathlib.Path(tempfile.mkdtemp())
     try:
-        snapshot = await process.run(
-            "curl", PARU_URL, stdout=process.CAPTURE_BYTES
-        )
-        await process.run("tar", "-zxv", cwd=build, stdin=snapshot.stdout)
+        result = await process.run("curl", PARU_URL, stdout=process.PIPE)
+        await process.run("tar", "-zxv", cwd=build, stdin=result.stdout)
         await process.run(
             "makepkg",
             "-s",
             "--install",
             "--noconfirm",
             cwd=build / "paru",
-            env=MAKEPKG_ENV,
+            env={**os.environ, **MAKEPKG_ENV},
         )
     finally:
-        directory.delete(build)
+        shutil.rmtree(build)
 
 
 async def update_aur(aur):
     log("Checking for AUR updates")
-    listed = await process.run(
+    result = await process.run(
         "paru",
         "-Qua",
         check=False,
-        stdout=process.CAPTURE,
-        stderr=process.DISCARD,
+        stdout=process.PIPE,
+        stderr=process.DEVNULL,
     )
-    outdated = sorted(line for line in listed.stdout.splitlines() if line)
+    outdated = sorted(
+        line for line in result.stdout.decode().splitlines() if line
+    )
     if not outdated:
         log("No AUR updates available")
     elif aur:
         log(f"Updating {len(outdated)} AUR packages")
         await process.run(
-            "paru", "-Sua", "--noconfirm", "--devel", env=MAKEPKG_ENV
+            "paru",
+            "-Sua",
+            "--noconfirm",
+            "--devel",
+            env={**os.environ, **MAKEPKG_ENV},
         )
     else:
         warn(f"⚠️  {len(outdated)} AUR package(s) have updates available:")
@@ -92,25 +97,23 @@ async def update_aur(aur):
 
 
 async def ensure_key():
-    known = await process.run(
+    result = await process.run(
         "pacman-key",
         "--list-keys",
         KEY_ID,
         check=False,
-        stdout=process.DISCARD,
-        stderr=process.DISCARD,
+        stdout=process.DEVNULL,
+        stderr=process.DEVNULL,
     )
-    if known.exit_code:
+    if result.returncode:
         log("Adding personal GPG key to pacman keyring")
-        await process.run(
-            "sudo", "pacman-key", "--add", "/etc/pacman.d/ar.asc"
-        )
-        await process.run("sudo", "pacman-key", "--lsign-key", KEY_ID)
+        await sudo.run("pacman-key", "--add", "/etc/pacman.d/ar.asc")
+        await sudo.run("pacman-key", "--lsign-key", KEY_ID)
 
 
 def new(repo, args):
-    given = cli.parse(COMMAND, args)
-    if not process.find("pacman"):
+    args = cli.parse(COMMAND, args)
+    if not shutil.which("pacman"):
         return errors.UnsupportedUpdate()
 
     async def run_as_root():
@@ -124,24 +127,22 @@ def new(repo, args):
             fs.link(target, source)
 
         await ensure_key()
-        if not process.find("paru"):
+        if not shutil.which("paru"):
             await install_paru()
 
         log("Updating repository packages")
-        await process.run("sudo", "pacman", "-Syu", "--noconfirm")
+        await sudo.run("pacman", "-Syu", "--noconfirm")
 
-        if process.find("paru"):
-            await update_aur(given.aur)
+        if shutil.which("paru"):
+            await update_aur(args.aur)
 
-        if process.find("pkgfile"):
+        if shutil.which("pkgfile"):
             log("Updating file cache")
-            await process.run(
-                "sudo", "pkgfile", "--update", stdout=process.DISCARD
-            )
+            await sudo.run("pkgfile", "--update", stdout=process.DEVNULL)
 
         # TODO create prune script which keeps n-number of old versions of a
         # package
-        if process.find("paccache"):
+        if shutil.which("paccache"):
             log("Pruning package cache")
             await process.run(
                 "paccache",
@@ -155,4 +156,4 @@ def new(repo, args):
         log("Locating .pac* files")
         await sudo.run_update("public/10-arch-linux", "--as-root")
 
-    return run_as_root if given.as_root else run
+    return run_as_root if args.as_root else run

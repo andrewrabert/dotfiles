@@ -1,335 +1,466 @@
-"""Give the titlebars of some applications the colors of their windows.
+"""Generate KDE color scheme files for per-application titlebar colors."""
 
-Each gets a KDE color scheme per mode, and a KWin rule that applies the one for
-the current mode.
-"""
-
+import configparser
 import dataclasses
+import io
 import pathlib
-import re
+import shutil
+import uuid
 
-from bertbox import files, process
-
-from dotfiles import errors, xdg
-from dotfiles.kde import kconfig
-
-# #fcfcfc, dimmed to 40%.
-DARK_INACTIVE = "#646464"
+from dotfiles import errors, fs, process, xdg
 
 
 @dataclasses.dataclass
-class Window:
+class WindowClass:
     description: str
     wmclass: str
     wmclasscomplete: bool = False
 
 
-@dataclasses.dataclass
-class Header:
-    background: str
-    foreground: str | None = None
+def adjust_color_brightness(hex_color: str, factor: float) -> str:
+    """Brighten or dim a hex RGB color by a float factor.
+
+    Args:
+        hex_color: Hex color string (e.g., "#RRGGBB" or "RRGGBB")
+        factor: Brightness factor (>1.0 to brighten, <1.0 to dim)
+
+    Returns:
+        Adjusted hex color string with "#" prefix
+    """
+    hex_color = hex_color.lstrip("#")
+    r = int(hex_color[0:2], 16)
+    g = int(hex_color[2:4], 16)
+    b = int(hex_color[4:6], 16)
+
+    r = max(0, min(255, int(r * factor)))
+    g = max(0, min(255, int(g * factor)))
+    b = max(0, min(255, int(b * factor)))
+
+    return f"#{r:02x}{g:02x}{b:02x}"
 
 
 @dataclasses.dataclass
-class Scheme:
-    active: Header
-    inactive: Header
+class ColorScheme:
+    active_bg: str | None = None
+    active_fg: str | None = None
+    inactive_bg: str | None = None
+    inactive_fg: str | None = None
+
+    def to_rgb(self, hex_color: str) -> str:
+        hex_color = hex_color.lstrip("#")
+        r = int(hex_color[0:2], 16)
+        g = int(hex_color[2:4], 16)
+        b = int(hex_color[4:6], 16)
+        return f"{r},{g},{b}"
 
 
 @dataclasses.dataclass
-class Titlebar:
-    """The windows of an application, and a scheme for each mode it changes."""
-
-    name: str
-    windows: list[Window]
-    schemes: dict[str, Scheme]
-
-    def scheme_name(self, mode):
-        return f"Titlebar - {self.name} ({mode})"
+class TitlebarConfig:
+    classes: list[WindowClass] = dataclasses.field(default_factory=list)
+    dark: ColorScheme | None = None
+    light: ColorScheme | None = None
 
 
-WHITE = Scheme(active=Header("#ffffff"), inactive=Header("#ffffff"))
-TERMINAL = {
-    "Dark": Scheme(
-        active=Header("#181818", "#7e7e7e"),
-        inactive=Header("#181818", "#7e7e7e"),
-    ),
-    "Light": WHITE,
-}
+DARK_ACTIVE_FG = "#fcfcfc"
+DARK_INACTIVE_FG = adjust_color_brightness(DARK_ACTIVE_FG, 0.4)
 
-TITLEBARS = [
-    Titlebar(
-        name="Element",
-        windows=[
-            Window("Element", "element"),
-            Window("Element", "im.riot.Riot"),
+LIGHT_ACTIVE_FG = "#232629"
+LIGHT_INACTIVE_FG = "#232629"
+
+
+TITLEBAR_CONFIGS = {
+    "Element": TitlebarConfig(
+        classes=[
+            WindowClass(description="Element", wmclass="element"),
+            WindowClass(description="Element", wmclass="im.riot.Riot"),
         ],
-        schemes={
-            "Dark": Scheme(
-                active=Header("#181a1d"),
-                inactive=Header("#181a1d", DARK_INACTIVE),
+        dark=ColorScheme(
+            active_bg="#181a1d",
+            inactive_fg=DARK_INACTIVE_FG,
+            inactive_bg="#181a1d",
+        ),
+        light=ColorScheme(
+            active_bg="#ffffff",
+            inactive_bg="#ffffff",
+        ),
+    ),
+    "Terminal": TitlebarConfig(
+        classes=[
+            WindowClass(description="ghostty", wmclass="ghostty"),
+            WindowClass(
+                description="tmux-scratchpad",
+                wmclass="dotfiles.andrewrabert.tmux-scratchpad",
             ),
-            "Light": WHITE,
-        },
-    ),
-    Titlebar(
-        name="Terminal",
-        windows=[
-            Window("ghostty", "ghostty"),
-            Window("tmux-scratchpad", "dotfiles.andrewrabert.tmux-scratchpad"),
         ],
-        schemes=TERMINAL,
+        dark=ColorScheme(
+            active_bg="#181818",
+            active_fg="#7e7e7e",
+            inactive_bg="#181818",
+            inactive_fg="#7e7e7e",
+        ),
+        light=ColorScheme(
+            active_bg="#ffffff",
+            inactive_bg="#ffffff",
+        ),
     ),
-    Titlebar(
-        name="Ghostty",
-        windows=[
-            Window(
-                "com.mitchellh.ghostty",
-                "ghostty com.mitchellh.ghostty",
+    "Ghostty": TitlebarConfig(
+        classes=[
+            WindowClass(
+                description="com.mitchellh.ghostty",
+                wmclass="ghostty com.mitchellh.ghostty",
                 wmclasscomplete=True,
             ),
         ],
-        schemes=TERMINAL,
+        dark=ColorScheme(
+            active_bg="#181818",
+            active_fg="#7e7e7e",
+            inactive_bg="#181818",
+            inactive_fg="#7e7e7e",
+        ),
+        light=ColorScheme(
+            active_bg="#ffffff",
+            inactive_bg="#ffffff",
+        ),
     ),
-    Titlebar(
-        name="Obsidian",
-        windows=[Window("Obsidian", "obsidian")],
-        schemes={
-            "Dark": Scheme(
-                active=Header("#393939"),
-                inactive=Header("#2a2a2a", DARK_INACTIVE),
-            ),
-        },
-    ),
-    Titlebar(
-        name="Signal",
-        windows=[
-            Window("Signal", "signal"),
-            Window("Signal", "org.signal.Signal"),
+    "Obsidian": TitlebarConfig(
+        classes=[
+            WindowClass(description="Obsidian", wmclass="obsidian"),
         ],
-        schemes={
-            "Dark": Scheme(
-                active=Header("#191919"),
-                inactive=Header("#191919", DARK_INACTIVE),
-            ),
-        },
+        dark=ColorScheme(
+            active_bg="#393939",
+            inactive_fg=DARK_INACTIVE_FG,
+            inactive_bg="#2a2a2a",
+        ),
     ),
-    Titlebar(
-        name="Lemonade",
-        windows=[Window("Lemonade App", "chrome-localhost__lemonade-Default")],
-        schemes={
-            "Dark": Scheme(
-                active=Header("#000000"),
-                inactive=Header("#000000", DARK_INACTIVE),
-            ),
-        },
+    "Signal": TitlebarConfig(
+        classes=[
+            WindowClass(description="Signal", wmclass="signal"),
+            WindowClass(description="Signal", wmclass="org.signal.Signal"),
+        ],
+        dark=ColorScheme(
+            active_bg="#191919",
+            inactive_fg=DARK_INACTIVE_FG,
+            inactive_bg="#191919",
+        ),
     ),
-    Titlebar(
-        name="Firefox",
-        windows=[Window("Mozilla Firefox", "firefox")],
-        schemes={
-            "Dark": Scheme(
-                active=Header("#2e2e32"),
-                inactive=Header("#222226", DARK_INACTIVE),
+    "Lemonade": TitlebarConfig(
+        classes=[
+            WindowClass(
+                description="Lemonade App",
+                wmclass="chrome-localhost__lemonade-Default",
             ),
-        },
+        ],
+        dark=ColorScheme(
+            active_bg="#000000",
+            inactive_fg=DARK_INACTIVE_FG,
+            inactive_bg="#000000",
+        ),
     ),
-]
+    "Firefox": TitlebarConfig(
+        classes=[
+            WindowClass(
+                description="Mozilla Firefox",
+                wmclass="firefox",
+            ),
+        ],
+        dark=ColorScheme(
+            active_bg="#2e2e32",
+            inactive_fg=DARK_INACTIVE_FG,
+            inactive_bg="#222226",
+        ),
+    ),
+}
 
 
-def kde_color(color):
-    """#181a1d as KDE writes it: 24,26,29."""
-    return ",".join(
-        str(int(color[start : start + 2], 16)) for start in (1, 3, 5)
+def merge_config(
+    base: configparser.RawConfigParser,
+    color_scheme: ColorScheme,
+    app_name: str,
+):
+    color_data = {}
+
+    if color_scheme.active_bg or color_scheme.active_fg:
+        color_data["Colors:Header"] = {}
+        if color_scheme.active_bg:
+            color_data["Colors:Header"]["BackgroundNormal"] = (
+                color_scheme.to_rgb(color_scheme.active_bg)
+            )
+        if color_scheme.active_fg:
+            color_data["Colors:Header"]["ForegroundNormal"] = (
+                color_scheme.to_rgb(color_scheme.active_fg)
+            )
+
+    if color_scheme.inactive_bg or color_scheme.inactive_fg:
+        color_data["Colors:Header][Inactive"] = {}
+        if color_scheme.inactive_bg:
+            color_data["Colors:Header][Inactive"]["BackgroundNormal"] = (
+                color_scheme.to_rgb(color_scheme.inactive_bg)
+            )
+        if color_scheme.inactive_fg:
+            color_data["Colors:Header][Inactive"]["ForegroundNormal"] = (
+                color_scheme.to_rgb(color_scheme.inactive_fg)
+            )
+
+    for section, values in color_data.items():
+        if not base.has_section(section):
+            base.add_section(section)
+        for key, value in values.items():
+            base.set(section, key, value)
+
+    base.remove_section("General")
+    base.add_section("General")
+
+    general_data = {
+        "ColorScheme": f"Application{app_name}",
+        "Name": f"Application - {app_name}",
+    }
+
+    for key, value in general_data.items():
+        base.set("General", key, value)
+
+
+async def is_dark_mode() -> bool:
+    try:
+        result = await process.run(
+            "dbus-send",
+            "--session",
+            "--print-reply",
+            "--dest=org.freedesktop.portal.Desktop",
+            "/org/freedesktop/portal/desktop",
+            "org.freedesktop.portal.Settings.Read",
+            "string:org.freedesktop.appearance",
+            "string:color-scheme",
+            check=False,
+            stdout=process.PIPE,
+            stderr=process.PIPE,
+        )
+
+        if result.returncode != 0:
+            return True
+
+        for line in result.stdout.decode().splitlines():
+            if "uint32" in line:
+                value = line.strip().split()[-1]
+                return value == "1"
+        return True
+    except FileNotFoundError:
+        return True
+
+
+def find_rule_for_wmclass(
+    kwin_config: configparser.RawConfigParser, wmclass: str
+):
+    for section in kwin_config.sections():
+        if section == "General":
+            continue
+        if kwin_config.has_option(section, "wmclass"):
+            if kwin_config.get(section, "wmclass") == wmclass:
+                return section
+    return None
+
+
+def update_kwin_rules(
+    app_name: str,
+    config: TitlebarConfig,
+    kwinrulesrc_path: pathlib.Path,
+    managed_rules: set,
+    dark_mode: bool,
+) -> bool:
+    kwin_config = configparser.RawConfigParser()
+    kwin_config.optionxform = str
+
+    old_content = ""
+    if kwinrulesrc_path.exists():
+        old_content = kwinrulesrc_path.read_text()
+        kwin_config.read_string(old_content)
+
+    if not kwin_config.has_section("General"):
+        kwin_config.add_section("General")
+
+    active_scheme = config.dark if dark_mode else config.light
+    inactive_scheme = config.light if dark_mode else config.dark
+
+    if not active_scheme:
+        return False
+
+    mode_suffix = "(Dark)" if dark_mode else "(Light)"
+
+    for window_class in config.classes:
+        rule_data = {
+            "Description": f"Application settings for {window_class.description}",
+            "decocolor": f"Titlebar - {app_name} {mode_suffix}",
+            "decocolorrule": "2",
+            "wmclass": window_class.wmclass,
+            "wmclassmatch": "1",
+        }
+
+        if window_class.wmclasscomplete:
+            rule_data["wmclasscomplete"] = "true"
+
+        existing_section = find_rule_for_wmclass(
+            kwin_config, window_class.wmclass
+        )
+
+        if existing_section:
+            existing_keys = set(kwin_config.options(existing_section))
+            new_keys = set(rule_data.keys())
+
+            if existing_keys != new_keys:
+                print(
+                    f"Warning: Rule for {window_class.wmclass} has different keys. Skipping update."
+                )
+                print(f"  Existing keys: {existing_keys}")
+                print(f"  New keys: {new_keys}")
+                managed_rules.add(existing_section)
+                continue
+
+            rule_uuid = existing_section
+            managed_rules.add(rule_uuid)
+        else:
+            rule_uuid = str(uuid.uuid4())
+            managed_rules.add(rule_uuid)
+            kwin_config.add_section(rule_uuid)
+
+        for key, value in rule_data.items():
+            kwin_config.set(rule_uuid, key, value)
+
+    if inactive_scheme:
+        inactive_suffix = "(Light)" if dark_mode else "(Dark)"
+        for section in list(kwin_config.sections()):
+            if section == "General":
+                continue
+            if kwin_config.has_option(section, "decocolor"):
+                decocolor = kwin_config.get(section, "decocolor")
+                if decocolor == f"Titlebar - {app_name} {inactive_suffix}":
+                    kwin_config.remove_section(section)
+
+    existing_rules = kwin_config.get("General", "rules", fallback="").split(
+        ","
+    )
+    existing_rules = [r.strip() for r in existing_rules if r.strip()]
+
+    all_rules = [
+        rule for rule in existing_rules if kwin_config.has_section(rule)
+    ]
+    all_rules = list(dict.fromkeys(all_rules + list(managed_rules)))
+
+    kwin_config.set("General", "rules", ",".join(all_rules))
+    kwin_config.set("General", "count", str(len(all_rules)))
+
+    output = io.StringIO()
+    kwin_config.write(output, space_around_delimiters=False)
+    new_content = output.getvalue()
+
+    if old_content != new_content:
+        fs.write_atomic(kwinrulesrc_path, new_content.encode())
+        return True
+    return False
+
+
+def write_color_scheme(output_dir, app_name, scheme, variant):
+    base = configparser.RawConfigParser()
+    base.optionxform = str
+    base.read_string(
+        pathlib.Path(
+            f"/usr/share/color-schemes/Breeze{variant}.colors"
+        ).read_text()
     )
 
+    merge_config(base, scheme, app_name)
 
-def color_scheme(titlebar, mode):
-    """Breeze, with the titlebar's colors in its header."""
-    breeze = pathlib.Path(f"/usr/share/color-schemes/Breeze{mode}.colors")
-    config = kconfig.parse(breeze.read_text())
-    scheme = titlebar.schemes[mode]
-    for section, header in (
-        ("Colors:Header", scheme.active),
-        ("Colors:Header][Inactive", scheme.inactive),
-    ):
-        keys = config.sections.setdefault(section, {})
-        keys["BackgroundNormal"] = kde_color(header.background)
-        if header.foreground:
-            keys["ForegroundNormal"] = kde_color(header.foreground)
-    # Last in the file.
-    config.sections.pop("General", None)
-    config.sections["General"] = {
-        "ColorScheme": f"Application{titlebar.name}",
-        "Name": f"Application - {titlebar.name}",
-    }
-    return config.text()
+    output = io.StringIO()
+    base.write(output, space_around_delimiters=False)
+
+    output_file = output_dir / f"Titlebar - {app_name} ({variant}).colors"
+    return output_file, sync_file(output_file, output.getvalue())
 
 
-def sync(path, text):
-    """Write the text unless the file has it, giving whether it had to change."""
-    if path.exists() and path.read_text() == text:
+def sync_file(path, content):
+    if path.exists() and path.read_text() == content:
         return False
-    path.parent.mkdir(parents=True, exist_ok=True)
-    files.write_atomic(path, text)
+    fs.write_atomic(path, content.encode())
     return True
 
 
-async def current_mode():
-    """Dark, unless the desktop says otherwise."""
-    if not process.find("dbus-send"):
-        return "Dark"
-    reply = await process.run(
-        "dbus-send",
-        "--session",
-        "--print-reply",
-        "--dest=org.freedesktop.portal.Desktop",
-        "/org/freedesktop/portal/desktop",
-        "org.freedesktop.portal.Settings.Read",
-        "string:org.freedesktop.appearance",
-        "string:color-scheme",
-        check=False,
-        stdout=process.CAPTURE,
-        stderr=process.DISCARD,
-    )
-    preference = re.search(r"uint32 (\d+)", reply.stdout)
-    if preference and preference.group(1) != "1":
-        return "Light"
-    return "Dark"
-
-
-def set_rules(config, titlebar, mode):
-    """Point the rules of a titlebar's windows at its color scheme, giving their names."""
-    names = []
-    for window in titlebar.windows:
-        rule = {
-            "Description": f"Application settings for {window.description}",
-            "decocolor": titlebar.scheme_name(mode),
-            "decocolorrule": "2",
-            "wmclass": window.wmclass,
-            "wmclassmatch": "1",
-        }
-        if window.wmclasscomplete:
-            rule["wmclasscomplete"] = "true"
-
-        existing = [
-            name
-            for name, keys in config.sections.items()
-            if name != "General" and keys.get("wmclass") == window.wmclass
-        ]
-        if not existing:
-            random = pathlib.Path("/proc/sys/kernel/random/uuid")
-            name = random.read_text().strip()
-            config.sections[name] = rule
-        else:
-            name = existing[0]
-            keys = config.sections[name]
-            if set(keys) == set(rule):
-                keys.update(rule)
-            else:
-                print(
-                    f"Warning: Rule for {window.wmclass} has different keys. Skipping update."
-                )
-                print(f"  Existing keys: {sorted(keys)}")
-                print(f"  New keys: {sorted(rule)}")
-        names.append(name)
-
-    other_mode = "Light" if mode == "Dark" else "Dark"
-    if other_mode in titlebar.schemes:
-        outdated = titlebar.scheme_name(other_mode)
-        for name, keys in list(config.sections.items()):
-            if name != "General" and keys.get("decocolor") == outdated:
-                config.sections.pop(name)
-    return names
-
-
-def rules(text, mode):
-    """KWin's rules with those of the titlebars, and the names of the latter."""
-    config = kconfig.parse(text)
-    general = config.sections.setdefault("General", {})
-    managed = [
-        name
-        for titlebar in TITLEBARS
-        if mode in titlebar.schemes
-        for name in set_rules(config, titlebar=titlebar, mode=mode)
-    ]
-    listed = [name.strip() for name in general.get("rules", "").split(",")]
-    names = [
-        name
-        for name in dict.fromkeys([*listed, *managed])
-        if name in config.sections
-    ]
-    general["rules"] = ",".join(names)
-    general["count"] = str(len(names))
-    return config.text(), managed
-
-
-async def sync_color_schemes(repo):
-    directory = xdg.data_home() / "color-schemes"
-    directory.mkdir(parents=True, exist_ok=True)
-
-    wanted = {
-        f"{titlebar.scheme_name(mode)}.colors": color_scheme(titlebar, mode)
-        for titlebar in TITLEBARS
-        for mode in titlebar.schemes
-    }
-    for source in (repo / "kde/color-schemes").glob("Dotfiles - *.colors"):
-        wanted[source.name] = source.read_text()
-
-    changed = False
-    for name, text in wanted.items():
-        changed |= sync(directory / name, text)
-    for pattern in ("Titlebar - *.colors", "Dotfiles - *.colors"):
-        for installed in directory.glob(pattern):
-            if installed.name not in wanted:
-                installed.unlink()
-                print(f"Removed {installed}")
-                changed = True
-    if changed:
-        await process.run(
-            "dbus-send",
-            "--type=signal",
-            "/KGlobalSettings",
-            "org.kde.KGlobalSettings.notifyChange",
-            "int32:2",
-            "int32:0",
-            check=False,
-        )
-
-
-async def sync_rules():
-    path = xdg.config_home() / "kwinrulesrc"
-    before = path.read_text() if path.exists() else ""
-    text, managed = rules(before, await current_mode())
-    if sync(path, text):
-        await process.run(
-            "kwriteconfig6",
-            "--notify",
-            "--file",
-            "kwinrulesrc",
-            "--group",
-            "General",
-            "--key",
-            "count",
-            str(len(managed)),
-            check=False,
-        )
-    await process.run(
-        "dbus-send",
-        "--type=method_call",
-        "--dest=org.kde.KWin",
-        "/KWin",
-        "org.kde.KWin.reconfigure",
-        check=False,
-    )
-
-
 def new(repo, args):
-    if not process.find("plasmashell"):
+    if not shutil.which("plasmashell"):
         return errors.UnsupportedUpdate()
 
     async def run():
-        await sync_color_schemes(repo)
-        await sync_rules()
+        dark_mode = await is_dark_mode()
+        output_dir = xdg.data_home() / "color-schemes"
+        output_dir.mkdir(parents=True, exist_ok=True)
+
+        kwinrulesrc_path = xdg.config_home() / "kwinrulesrc"
+
+        created_files = set()
+        managed_rules = set()
+        colors_changed = False
+        kwinrules_changed = False
+
+        for app_name, config in TITLEBAR_CONFIGS.items():
+            variants = ((config.dark, "Dark"), (config.light, "Light"))
+            for scheme, variant in variants:
+                if scheme:
+                    output_file, changed = write_color_scheme(
+                        output_dir, app_name, scheme, variant
+                    )
+                    created_files.add(output_file)
+                    colors_changed |= changed
+
+            if update_kwin_rules(
+                app_name, config, kwinrulesrc_path, managed_rules, dark_mode
+            ):
+                kwinrules_changed = True
+
+        dotfiles_color_schemes = repo / "kde/color-schemes"
+        if dotfiles_color_schemes.exists():
+            for source_file in dotfiles_color_schemes.glob(
+                "Dotfiles - *.colors"
+            ):
+                dest_file = output_dir / source_file.name
+                created_files.add(dest_file)
+                colors_changed |= sync_file(dest_file, source_file.read_text())
+
+        for pattern in ("Titlebar - *.colors", "Dotfiles - *.colors"):
+            for file in output_dir.glob(pattern):
+                if file not in created_files:
+                    file.unlink()
+                    print(f"Removed {file}")
+                    colors_changed = True
+
+        if colors_changed:
+            await process.run(
+                "dbus-send",
+                "--type=signal",
+                "/KGlobalSettings",
+                "org.kde.KGlobalSettings.notifyChange",
+                "int32:2",
+                "int32:0",
+                check=False,
+            )
+
+        if kwinrules_changed:
+            await process.run(
+                "kwriteconfig6",
+                "--notify",
+                "--file",
+                "kwinrulesrc",
+                "--group",
+                "General",
+                "--key",
+                "count",
+                str(len(managed_rules)),
+                check=False,
+            )
+
+        await process.run(
+            "dbus-send",
+            "--type=method_call",
+            "--dest=org.kde.KWin",
+            "/KWin",
+            "org.kde.KWin.reconfigure",
+            check=False,
+        )
 
     return run

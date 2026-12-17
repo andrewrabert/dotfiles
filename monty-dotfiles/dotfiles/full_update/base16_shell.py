@@ -3,9 +3,9 @@
 import os
 import pathlib
 
-from bertbox import process, user
+from bertbox import user
 
-from dotfiles import fs
+from dotfiles import fs, process
 
 REPOS = ["tinted-shell"]
 
@@ -30,7 +30,7 @@ def new(repo, args):
                     "clone",
                     f"https://github.com/tinted-theming/{name}",
                     clone,
-                    stdout=process.DISCARD,
+                    stdout=process.DEVNULL,
                 )
 
         target = data_dir / "base16-shell"

@@ -1,8 +1,7 @@
 """Launch krita without its splash screen."""
 
 import pathlib
-
-from bertbox import process
+import shutil
 
 from dotfiles import errors, xdg
 
@@ -34,7 +33,7 @@ def inject_nosplash(content):
 
 def new(repo, args):
     sources = []
-    if process.find("flatpak"):
+    if shutil.which("flatpak"):
         for exports in (
             xdg.data_home() / "flatpak/exports/share/applications",
             pathlib.Path("/var/lib/flatpak/exports/share/applications"),

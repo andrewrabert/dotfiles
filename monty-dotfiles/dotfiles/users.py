@@ -1,10 +1,8 @@
 """The groups users are in."""
 
-from bertbox import process
+from dotfiles import process, sudo
 
 
 async def add_to_group(user, group):
     print(f"Adding user {user} to group {group}")
-    await process.run(
-        "sudo", "gpasswd", "-a", user, group, stdout=process.DISCARD
-    )
+    await sudo.run("gpasswd", "-a", user, group, stdout=process.DEVNULL)

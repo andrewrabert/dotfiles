@@ -1,8 +1,10 @@
 """What an Arch Linux machine is expected to have."""
 
+import grp
 import pathlib
+import shutil
 
-from bertbox import cli, files, process, user
+from bertbox import cli
 
 from dotfiles import errors, flatpak, fs, host, sudo, systemd, users
 from dotfiles.arch_linux import pacman
@@ -663,7 +665,7 @@ async def ensure_flatpak_permissions(hostname, installed):
 
 
 async def ensure_flatpaks(hostname):
-    if not process.find("flatpak"):
+    if not shutil.which("flatpak"):
         return
     installed = await flatpak.list_installed()
     for remote, expected in expected_flatpaks(hostname).items():
@@ -678,7 +680,10 @@ async def ensure_flatpaks(hostname):
 
 async def ensure_users_in_expected_groups(hostname):
     for name, expected in expected_groups(hostname).items():
-        for group in sorted(expected - user.groups(name)):
+        current = {
+            group.gr_name for group in grp.getgrall() if name in group.gr_mem
+        }
+        for group in sorted(expected - current):
             await users.add_to_group(name, group)
 
 
@@ -704,11 +709,11 @@ def install_efi_shell():
     if not fs.is_same(source, target):
         print("Installing", target)
         # Without its mode, which the boot partition cannot hold.
-        files.copy(source, target)
+        shutil.copyfile(source, target)
 
 
 def new(repo, args):
-    given = cli.parse(COMMAND, args)
+    args = cli.parse(COMMAND, args)
     if not pathlib.Path("/etc/arch-release").is_file():
         return errors.UnsupportedUpdate()
     hostname = host.name()
@@ -727,4 +732,4 @@ def new(repo, args):
         await ensure_services(hostname)
         await sudo.run_update("public/99-arch-linux", "--as-root")
 
-    return run_as_root if given.as_root else run
+    return run_as_root if args.as_root else run

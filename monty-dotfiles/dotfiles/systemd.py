@@ -1,19 +1,19 @@
 """The system's units."""
 
-from bertbox import process
+from dotfiles import process, sudo
 
 
 async def is_enabled(unit):
-    shown = await process.run(
+    result = await process.run(
         "systemctl",
         "--system",
         "show",
         "--property=UnitFileState",
         "--",
         unit,
-        stdout=process.CAPTURE,
+        stdout=process.PIPE,
     )
-    match shown.stdout.strip():
+    match result.stdout.decode().strip():
         case "UnitFileState=enabled":
             return True
         case "UnitFileState=disabled":
@@ -27,6 +27,4 @@ async def enable_now(unit):
     if await is_enabled(unit):
         return
     print(f"Enabling unit {unit}")
-    await process.run(
-        "sudo", "systemctl", "--system", "enable", "--now", "--", unit
-    )
+    await sudo.run("systemctl", "--system", "enable", "--now", "--", unit)

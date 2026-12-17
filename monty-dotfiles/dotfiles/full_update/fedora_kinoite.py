@@ -2,11 +2,12 @@
 
 import pathlib
 import re
+import shutil
 import sys
 
-from bertbox import cli, process
+from bertbox import cli
 
-from dotfiles import errors
+from dotfiles import errors, process, sudo
 
 COMMAND = cli.command(
     "10-fedora-kinoite",
@@ -27,16 +28,16 @@ def current_version():
 
 
 async def latest_version():
-    refs = await process.run(
+    result = await process.run(
         "ostree",
         "--repo=/ostree/repo",
         "remote",
         "refs",
         "fedora",
-        stdout=process.CAPTURE,
+        stdout=process.PIPE,
     )
     versions = []
-    for line in refs.stdout.splitlines():
+    for line in result.stdout.decode().splitlines():
         fields = re.split("[:/]", line)
         if (
             len(fields) >= 5
@@ -48,17 +49,16 @@ async def latest_version():
 
 
 def new(repo, args):
-    given = cli.parse(COMMAND, args)
-    if not process.find("rpm-ostree"):
+    args = cli.parse(COMMAND, args)
+    if not shutil.which("rpm-ostree"):
         return errors.UnsupportedUpdate()
 
     async def run():
         current = current_version()
         latest = await latest_version()
-        if current < latest and given.rebase:
+        if current < latest and args.rebase:
             print(f"Rebasing from Fedora {current} to {latest}")
-            await process.run(
-                "sudo",
+            await sudo.run(
                 "rpm-ostree",
                 "rebase",
                 f"fedora:fedora/{latest}/x86_64/kinoite",
@@ -70,6 +70,6 @@ def new(repo, args):
                 f"{current}); pass --rebase to upgrade",
                 file=sys.stderr,
             )
-        await process.run("sudo", "rpm-ostree", "upgrade")
+        await sudo.run("rpm-ostree", "upgrade")
 
     return run

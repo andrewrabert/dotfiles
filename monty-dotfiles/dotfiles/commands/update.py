@@ -3,11 +3,12 @@
 import fnmatch
 import os
 import pathlib
+import shutil
+import socket
 
-import bertbox
-from bertbox import env, process
+from bertbox import env
 
-from dotfiles import color, core, errors, extras, fs
+from dotfiles import color, core, errors, extras, fs, process
 
 BREW_GNUBIN = pathlib.Path("/opt/homebrew/opt/coreutils/libexec/gnubin")
 PIKVM = "pikvm"
@@ -20,21 +21,21 @@ def announce(message):
 
 
 async def resolve_host():
-    name = bertbox.host.name()
-    if process.find("zsh"):
-        zsh = await process.run(
+    name = socket.gethostname()
+    if shutil.which("zsh"):
+        result = await process.run(
             "zsh",
             "-lic",
             ZSH_OVERRIDE,
-            env={"HOST_DOTFILES": name},
-            stdout=process.CAPTURE,
+            env={**os.environ, "HOST_DOTFILES": name},
+            stdout=process.PIPE,
         )
-        name = zsh.stdout.strip()
-    if process.find("hostnamectl"):
-        hostnamectl = await process.run(
-            "hostnamectl", "hostname", stdout=process.CAPTURE
+        name = result.stdout.decode().strip()
+    if shutil.which("hostnamectl"):
+        result = await process.run(
+            "hostnamectl", "hostname", stdout=process.PIPE
         )
-        name = hostnamectl.stdout.strip()
+        name = result.stdout.decode().strip()
     if not name:
         raise SystemExit("error: cannot determine hostname")
     return name

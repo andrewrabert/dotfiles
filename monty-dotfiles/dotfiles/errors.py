@@ -1,5 +1,8 @@
 import dataclasses
 
+# An exception of its own is not possible in Monty.
+ProcessError = OSError
+
 
 @dataclasses.dataclass(frozen=True)
 class UnsupportedUpdate:

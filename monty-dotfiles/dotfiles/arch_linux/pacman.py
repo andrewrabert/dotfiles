@@ -2,41 +2,40 @@
 
 import pathlib
 
-from bertbox import process
+from dotfiles import process, sudo
 
 # What "pacman -T" exits with if some dependencies are not satisfied.
 UNSATISFIED = 127
 
 
 async def installed():
-    listed = await process.run("pacman", "-Qq", stdout=process.CAPTURE)
-    return set(listed.stdout.split())
+    result = await process.run("pacman", "-Qq", stdout=process.PIPE)
+    return set(result.stdout.decode().split())
 
 
 async def explicitly_installed():
-    listed = await process.run("pacman", "-Qqe", stdout=process.CAPTURE)
-    return set(listed.stdout.split())
+    result = await process.run("pacman", "-Qqe", stdout=process.PIPE)
+    return set(result.stdout.decode().split())
 
 
 async def unsatisfied(dependencies):
     """The dependencies that no installed package provides."""
-    tested = await process.run(
+    result = await process.run(
         "pacman",
         "-T",
         "--",
         *dependencies,
         check=False,
-        stdout=process.CAPTURE,
+        stdout=process.PIPE,
     )
-    if tested.exit_code not in (0, UNSATISFIED):
-        raise SystemExit(f"error: pacman -T exited with {tested.exit_code}")
-    return set(tested.stdout.split())
+    if result.returncode not in (0, UNSATISFIED):
+        raise SystemExit(f"error: pacman -T exited with {result.returncode}")
+    return set(result.stdout.decode().split())
 
 
 async def install(packages, asdeps=False):
     options = ["--asdeps"] if asdeps else []
-    await process.run(
-        "sudo",
+    await sudo.run(
         "pacman",
         "-S",
         "--needed",
@@ -50,7 +49,7 @@ async def install(packages, asdeps=False):
 
 async def mark_explicit(packages):
     """Mark packages as installed for themselves, not as dependencies."""
-    await process.run("sudo", "pacman", "-D", "--asexplicit", "--", *packages)
+    await sudo.run("pacman", "-D", "--asexplicit", "--", *packages)
 
 
 def print_leftovers():

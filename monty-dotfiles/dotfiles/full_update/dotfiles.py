@@ -2,10 +2,11 @@
 
 import os
 import pathlib
+import shutil
 
-from bertbox import cli, process
+from bertbox import cli
 
-from dotfiles import color, extras, fs, sudo
+from dotfiles import color, extras, fs, process, sudo
 from dotfiles.commands import link_bin
 
 COMMAND = cli.command(
@@ -49,50 +50,52 @@ def install_system_files(path, tag, verbose):
 
 
 def new(repo, args):
-    given = cli.parse(COMMAND, args)
+    args = cli.parse(COMMAND, args)
     host = os.environ.get("HOST_DOTFILES")
     if not host:
         raise SystemExit("error: HOST_DOTFILES is not set")
 
     repos = {"DOTFILES": repo, **extras.roots()}
-    if given.repo is not None:
-        if given.repo not in repos:
-            raise SystemExit(f"error: no dotfiles repo is named {given.repo}")
-        repos = {given.repo: repos[given.repo]}
+    if args.repo is not None:
+        if args.repo not in repos:
+            raise SystemExit(f"error: no dotfiles repo is named {args.repo}")
+        repos = {args.repo: repos[args.repo]}
 
     async def run_as_root():
-        tags = [host, "_archlinux"] if process.find("pacman") else [host]
+        tags = [host, "_archlinux"] if shutil.which("pacman") else [host]
         for path in repos.values():
             for tag in tags:
-                install_system_files(path, tag=tag, verbose=given.verbose)
+                install_system_files(path, tag=tag, verbose=args.verbose)
 
     async def run():
-        origin = await process.run(
+        result = await process.run(
             "git",
             "-C",
             repo,
             "remote",
             "get-url",
             "origin",
-            stdout=process.CAPTURE,
+            stdout=process.PIPE,
         )
-        push = not given.no_push and not origin.stdout.startswith("https://")
+        push = not args.no_push and not result.stdout.decode().startswith(
+            "https://"
+        )
 
-        if not process.find("git-auto-update"):
+        if not shutil.which("git-auto-update"):
             link_bin.main()
 
         no_push = [] if push else ["--no-push"]
-        verbose = ["--verbose"] if given.verbose else []
+        verbose = ["--verbose"] if args.verbose else []
         for name, path in repos.items():
             print(f"{color.MAGENTA}Updating {name} ({path})...{color.RESET}")
-            if not given.no_pull:
+            if not args.no_pull:
                 await process.run("git", "auto-update", *no_push, path)
 
-            if given.system:
+            if args.system:
                 print(
                     f"{color.MAGENTA}Updating non-user files {name} ({path})...{color.RESET}"
                 )
-                if process.find("sudo"):
+                if shutil.which("sudo"):
                     await sudo.run_update(
                         "public/00-dotfiles",
                         "--as-root",
@@ -103,4 +106,4 @@ def new(repo, args):
 
         link_bin.main()
 
-    return run_as_root if given.as_root else run
+    return run_as_root if args.as_root else run

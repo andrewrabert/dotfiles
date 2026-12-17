@@ -2,8 +2,11 @@
 
 import os
 import pathlib
+import posix
 
-from bertbox import process, user
+from bertbox import user
+
+from dotfiles import process
 
 
 def config_home():
@@ -20,7 +23,7 @@ def runtime_dir():
     value = os.environ.get("XDG_RUNTIME_DIR")
     if value:
         return pathlib.Path(value)
-    return pathlib.Path(f"/run/user/{user.id()}")
+    return pathlib.Path(f"/run/user/{posix.getuid()}")
 
 
 async def update_desktop_database():

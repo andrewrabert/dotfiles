@@ -2,10 +2,12 @@
 
 import os
 import pathlib
+import shutil
+import tempfile
 
-from bertbox import cli, directory, env, files, process, user
+from bertbox import cli, files, user
 
-from dotfiles import errors, fs
+from dotfiles import errors, fs, process, sudo
 
 COMMAND = cli.command(
     "30-rust",
@@ -21,62 +23,75 @@ COMMAND = cli.command(
 RUSTUP_URL = "https://sh.rustup.rs"
 
 
-async def install_rustup_sh():
+async def install_rustup_sh(env):
     cargo_home = user.home() / ".cargo"
-    env.set("CARGO_HOME", str(cargo_home))
+    env["CARGO_HOME"] = str(cargo_home)
     print(f"Installing rustup from {RUSTUP_URL}")
-    scratch = directory.temporary()
+    scratch = pathlib.Path(tempfile.mkdtemp())
     try:
         installer = scratch / "rustup.sh"
-        await process.run("curl", "-o", installer, RUSTUP_URL)
+        await process.run("curl", "-o", installer, RUSTUP_URL, env=env)
         files.set_mode(installer, 0o755)
         await process.run(
             installer,
             "-y",
             "--no-modify-path",
-            env={"RUSTUP_INIT_SKIP_PATH_CHECK": "yes"},
+            env={**env, "RUSTUP_INIT_SKIP_PATH_CHECK": "yes"},
         )
     finally:
-        directory.delete(scratch)
+        shutil.rmtree(scratch)
     print("Successfully installed rustup")
-    env.set("PATH", f"{cargo_home}/bin:{os.environ.get('PATH', '')}")
+    env["PATH"] = f"{cargo_home}/bin:{env.get('PATH', '')}"
 
 
-async def has_installed(*arguments, prefix):
+async def has_installed(*arguments, prefix, env):
     """Whether rustup lists something that starts so."""
-    listed = await process.run(
-        "rustup", *arguments, check=False, stdout=process.CAPTURE
+    result = await process.run(
+        "rustup", *arguments, check=False, env=env, stdout=process.PIPE
     )
-    return any(line.startswith(prefix) for line in listed.stdout.splitlines())
+    return any(
+        line.startswith(prefix) for line in result.stdout.decode().splitlines()
+    )
 
 
 def new(repo, args):
-    given = cli.parse(COMMAND, args)
-    if not given.force and not process.find("rustup"):
+    args = cli.parse(COMMAND, args)
+    if not args.force and not shutil.which("rustup"):
         return errors.UnsupportedUpdate()
 
     async def run():
-        if not process.find("rustup"):
-            if not given.rustup_sh and process.find("pacman"):
+        env = {**os.environ}
+        if not shutil.which("rustup"):
+            if not args.rustup_sh and shutil.which("pacman"):
                 print("Installing rustup via pacman")
-                await process.run(
-                    "sudo", "pacman", "-S", "--needed", "--noconfirm", "rustup"
+                await sudo.run(
+                    "pacman", "-S", "--needed", "--noconfirm", "rustup"
                 )
             else:
-                await install_rustup_sh()
+                await install_rustup_sh(env)
 
-        if not await has_installed("toolchain", "list", prefix="stable-"):
-            print("Installing toolchain: stable")
-            await process.run("rustup", "toolchain", "install", "stable")
         if not await has_installed(
-            "component", "list", "--installed", prefix="rust-analyzer-"
+            "toolchain", "list", prefix="stable-", env=env
+        ):
+            print("Installing toolchain: stable")
+            await process.run(
+                "rustup", "toolchain", "install", "stable", env=env
+            )
+        if not await has_installed(
+            "component",
+            "list",
+            "--installed",
+            prefix="rust-analyzer-",
+            env=env,
         ):
             print("Installing component: rust-analyzer")
-            await process.run("rustup", "component", "add", "rust-analyzer")
-        await process.run("rustup", "update")
+            await process.run(
+                "rustup", "component", "add", "rust-analyzer", env=env
+            )
+        await process.run("rustup", "update", env=env)
 
         cargo_home = pathlib.Path(
-            os.environ.get("CARGO_HOME") or user.home() / ".cargo"
+            env.get("CARGO_HOME") or user.home() / ".cargo"
         )
         target = cargo_home / "config.toml"
         source = repo / "cargo/config.toml"

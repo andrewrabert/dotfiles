@@ -1,6 +1,7 @@
 """The packages a Mac is expected to have."""
 
-from bertbox import host, process
+import platform
+import shutil
 
 from dotfiles import errors
 from dotfiles.macos import homebrew
@@ -55,12 +56,12 @@ EXPECTED_PACKAGES = {
 
 
 def new(repo, args):
-    if host.os() != "macos":
+    if platform.system() != "Darwin":
         return errors.UnsupportedUpdate()
 
     async def run():
         expected = EXPECTED_PACKAGES.copy()
-        if process.find("docker"):
+        if shutil.which("docker"):
             expected.add("docker-completion")
         missing = expected - await homebrew.installed()
         if missing:

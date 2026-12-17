@@ -1,13 +1,15 @@
 """Link the pipewire configuration."""
 
-from bertbox import process, user
+import shutil
+
+from bertbox import user
 
 from dotfiles import errors, fs
 
 
 def new(repo, args):
     target = user.home() / ".config/pipewire"
-    if not process.find("pipewire"):
+    if not shutil.which("pipewire"):
         fs.delete(target)
         return errors.UnsupportedUpdate()
 

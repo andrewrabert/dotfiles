@@ -1,13 +1,15 @@
 """Link the zsh configuration."""
 
-from bertbox import process, user
+import shutil
 
-from dotfiles import errors, fs, host
+from bertbox import user
+
+from dotfiles import errors, fs, host, process
 
 
 def new(repo, args):
     home = user.home()
-    if not process.find("zsh"):
+    if not shutil.which("zsh"):
         fs.delete(home / ".zshenv")
         fs.delete(home / ".zshrc")
         fs.delete(home / ".zlogin")

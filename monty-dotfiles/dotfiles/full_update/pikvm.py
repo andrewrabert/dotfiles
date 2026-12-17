@@ -2,9 +2,7 @@
 
 import os
 
-from bertbox import process
-
-from dotfiles import errors
+from dotfiles import errors, process
 from dotfiles.arch_linux import pacman
 
 BLUE = "\033[0;34m"
@@ -17,23 +15,24 @@ def announce(message):
 
 
 async def installed():
-    listed = await process.run(
-        "pacman", "-Qq", check=False, stdout=process.CAPTURE
+    result = await process.run(
+        "pacman", "-Qq", check=False, stdout=process.PIPE
     )
-    return listed.stdout.split()
+    return result.stdout.decode().split()
 
 
 async def cache_packages():
-    locations = await process.run(
+    result = await process.run(
         "pacman",
         "-Sp",
         *await installed(),
         check=False,
-        stdout=process.CAPTURE,
-        stderr=process.DISCARD,
+        stdout=process.PIPE,
+        stderr=process.DEVNULL,
     )
     if all(
-        line.startswith("file://") for line in locations.stdout.splitlines()
+        line.startswith("file://")
+        for line in result.stdout.decode().splitlines()
     ):
         print("All packages cached")
         return

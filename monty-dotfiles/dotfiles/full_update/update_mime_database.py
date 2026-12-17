@@ -1,14 +1,16 @@
 """Link the MIME types, and update their database."""
 
-from bertbox import process, user
+import shutil
 
-from dotfiles import errors, fs
+from bertbox import user
+
+from dotfiles import errors, fs, process
 
 
 def new(repo, args):
     mimeapps = user.home() / ".config/mimeapps.list"
     mime_dir = user.home() / ".local/share/mime"
-    if not process.find("update-mime-database"):
+    if not shutil.which("update-mime-database"):
         fs.delete(mimeapps)
         fs.delete(mime_dir)
         return errors.UnsupportedUpdate()

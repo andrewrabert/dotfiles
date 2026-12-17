@@ -3,7 +3,7 @@
 import os
 import pathlib
 
-from bertbox import files, symlink
+from bertbox import symlink
 
 from dotfiles import extras, fs, host
 
@@ -23,7 +23,7 @@ def installed_commands(dest):
         if pathlib.Path(entry).is_dir()
         and pathlib.Path(entry).resolve() != dest
         for path in pathlib.Path(entry).iterdir()
-        if path.is_file() and files.mode(path) & 0o111
+        if path.is_file() and path.stat().st_mode & 0o111
     }
 
 

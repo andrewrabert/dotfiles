@@ -2,14 +2,14 @@
 
 import json
 
-from bertbox import process
+from dotfiles import process
 
 
 async def installed():
-    shown = await process.run(
-        "brew", "info", "--json=v2", "--installed", stdout=process.CAPTURE
+    result = await process.run(
+        "brew", "info", "--json=v2", "--installed", stdout=process.PIPE
     )
-    info = json.loads(shown.stdout)
+    info = json.loads(result.stdout)
     names = [formula["full_name"] for formula in info["formulae"]]
     names.extend(cask["full_token"] for cask in info["casks"])
     return set(names)

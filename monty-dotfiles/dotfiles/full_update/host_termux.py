@@ -1,17 +1,17 @@
 """Install what only Termux has."""
 
-from bertbox import process
+import shutil
 
-from dotfiles import errors
+from dotfiles import errors, process
 
 
 def new(repo, args):
     # hostname is not set to anything useful
-    if not process.find("termux-info"):
+    if not shutil.which("termux-info"):
         return errors.UnsupportedUpdate()
 
     async def run():
-        if not process.find("ty"):
+        if not shutil.which("ty"):
             await process.run("pkg", "install", "ty")
 
     return run

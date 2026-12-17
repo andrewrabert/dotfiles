@@ -1,13 +1,15 @@
 """Link the mpv configuration."""
 
-from bertbox import process, user
+import shutil
+
+from bertbox import user
 
 from dotfiles import errors, fs
 
 
 def new(repo, args):
     target = user.home() / ".config/mpv"
-    if not process.find("mpv"):
+    if not shutil.which("mpv"):
         fs.delete(target)
         return errors.UnsupportedUpdate()
 

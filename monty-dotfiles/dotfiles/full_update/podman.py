@@ -1,12 +1,14 @@
 """Link the podman registries."""
 
-from bertbox import process, user
+import shutil
+
+from bertbox import user
 
 from dotfiles import errors, fs
 
 
 def new(repo, args):
-    if not process.find("podman"):
+    if not shutil.which("podman"):
         return errors.UnsupportedUpdate()
 
     async def run():

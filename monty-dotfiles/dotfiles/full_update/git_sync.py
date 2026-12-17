@@ -1,12 +1,12 @@
 """Build git-sync's cache."""
 
-from bertbox import process
+import shutil
 
-from dotfiles import errors
+from dotfiles import errors, process
 
 
 def new(repo, args):
-    if not process.find("git-sync"):
+    if not shutil.which("git-sync"):
         return errors.UnsupportedUpdate()
 
     async def run():

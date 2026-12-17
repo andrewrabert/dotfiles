@@ -1,13 +1,15 @@
 """Link the yazi configuration."""
 
-from bertbox import process, user
+import shutil
+
+from bertbox import user
 
 from dotfiles import errors, fs
 
 
 def new(repo, args):
     target = user.home() / ".config/yazi"
-    if not process.find("yazi"):
+    if not shutil.which("yazi"):
         fs.delete(target)
         return errors.UnsupportedUpdate()
 

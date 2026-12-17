@@ -1,14 +1,14 @@
 """Update Flatpak's apps."""
 
-from bertbox import process
+import shutil
 
-from dotfiles import errors
+from dotfiles import errors, process
 
 FLATHUB_URL = "https://flathub.org/repo/flathub.flatpakrepo"
 
 
 def new(repo, args):
-    if not process.find("flatpak"):
+    if not shutil.which("flatpak"):
         return errors.UnsupportedUpdate()
 
     async def run():

@@ -1,8 +1,12 @@
 """The dotfiles checkout, and links into it."""
 
 import pathlib
+import posix
+import shutil
+import stat
+import tempfile
 
-from bertbox import directory, files, symlink
+from bertbox import files, symlink
 
 
 def monty_dotfiles():
@@ -16,7 +20,7 @@ def dotfiles():
 def delete(path):
     """Delete a file, a symlink, or a directory and all that is in it."""
     if path.is_dir() and not path.is_symlink():
-        directory.delete(path)
+        shutil.rmtree(path)
     else:
         path.unlink(missing_ok=True)
 
@@ -39,14 +43,29 @@ def is_same(path, other):
     )
 
 
+def write_atomic(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(
+        delete=False, dir=path.parent, prefix=f".{path.name}."
+    ) as handle:
+        temp_path = pathlib.Path(handle.name)
+        try:
+            handle.write(data)
+            handle.flush()
+            posix.fsync(handle.fileno())
+            temp_path.replace(path)
+        finally:
+            temp_path.unlink(missing_ok=True)
+
+
 def install(source, target):
     """Copy a file, executable as the source if the target is new."""
     print("Syncing", target)
     target.parent.mkdir(parents=True, exist_ok=True)
     is_new = not target.exists()
-    files.copy(source, target)
+    shutil.copyfile(source, target)
     # Nothing else of a mode is in git, and a boot partition holds none.
-    if is_new and files.mode(source) & 0o111:
+    if is_new and source.stat().st_mode & 0o111:
         files.set_mode(target, 0o755)
 
 
@@ -61,5 +80,5 @@ def mirror(source, target):
         elif path.is_dir():
             mirror(path, copy)
         else:
-            files.copy(path, copy)
-            files.set_mode(copy, files.mode(path))
+            shutil.copyfile(path, copy)
+            files.set_mode(copy, stat.S_IMODE(path.stat().st_mode))

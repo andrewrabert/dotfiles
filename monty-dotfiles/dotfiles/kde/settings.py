@@ -1,10 +1,9 @@
 """Configure KDE Plasma."""
 
 import dataclasses
+import shutil
 
-from bertbox import process
-
-from dotfiles import errors, fs, host, xdg
+from dotfiles import errors, fs, host, process, xdg
 from dotfiles.kde import kconfig
 
 SETTINGS = {
@@ -155,11 +154,11 @@ async def warn_if_logout_needed():
     pid_file = xdg.runtime_dir() / "kde-shortcuts-kwin-pid"
 
     current_pid = ""
-    if process.find("pgrep"):
-        found = await process.run(
-            "pgrep", "-x", "kwin_wayland", check=False, stdout=process.CAPTURE
+    if shutil.which("pgrep"):
+        result = await process.run(
+            "pgrep", "-x", "kwin_wayland", check=False, stdout=process.PIPE
         )
-        current_pid = found.stdout.strip()
+        current_pid = result.stdout.decode().strip()
     stored_pid = pid_file.read_text().strip() if pid_file.exists() else ""
 
     if not current_pid:
@@ -192,7 +191,7 @@ async def configure_shortcuts(shortcuts):
 
 
 def new(repo, args):
-    if not process.find("plasmashell"):
+    if not shutil.which("plasmashell"):
         return errors.UnsupportedUpdate()
 
     async def run():

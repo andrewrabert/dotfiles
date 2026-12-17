@@ -1,8 +1,10 @@
 """Link the ghostty configuration."""
 
 import pathlib
+import platform
+import shutil
 
-from bertbox import host, process, user
+from bertbox import user
 
 from dotfiles import errors, fs
 
@@ -10,7 +12,7 @@ MACOS_APP = pathlib.Path("/Applications/Ghostty.app")
 
 
 def new(repo, args):
-    macos = host.os() == "macos"
+    macos = platform.system() == "Darwin"
     if macos:
         target = (
             user.home() / "Library/Application Support/com.mitchellh.ghostty"
@@ -18,7 +20,7 @@ def new(repo, args):
         installed = MACOS_APP.is_dir()
     else:
         target = user.home() / ".config/ghostty"
-        installed = process.find("ghostty") is not None
+        installed = shutil.which("ghostty") is not None
 
     if not installed:
         fs.delete(target)

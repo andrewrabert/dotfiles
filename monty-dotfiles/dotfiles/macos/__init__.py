@@ -1,12 +1,14 @@
 """Update macOS's packages."""
 
-from bertbox import files, host, process, user
+import platform
 
-from dotfiles import errors
+from bertbox import files, user
+
+from dotfiles import errors, process
 
 
 def new(repo, args):
-    if host.os() != "macos":
+    if platform.system() != "Darwin":
         return errors.UnsupportedUpdate()
 
     async def run():

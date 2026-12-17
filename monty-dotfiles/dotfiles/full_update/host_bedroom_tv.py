@@ -1,8 +1,8 @@
 """Install what only bedroom-tv has."""
 
-from bertbox import process
+import shutil
 
-from dotfiles import errors, host
+from dotfiles import errors, host, process
 from dotfiles.full_update import uv
 
 
@@ -11,7 +11,7 @@ def new(repo, args):
         return errors.UnsupportedUpdate()
 
     async def run():
-        if not process.find("uv"):
+        if not shutil.which("uv"):
             install_uv = uv.new(repo, ["--force"])
             await install_uv()
         await process.run("bertbox", "install", "--flatpak", "jellium-desktop")

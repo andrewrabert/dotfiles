@@ -1,8 +1,8 @@
 """Update what only sol has."""
 
-from bertbox import process, user
+from bertbox import user
 
-from dotfiles import errors, fs, host
+from dotfiles import errors, fs, host, process, sudo
 
 
 def new(repo, args):
@@ -22,8 +22,7 @@ def new(repo, args):
         await process.run("sol-repotool", "update")
 
         print(":: Generating NVIDIA CDI spec")
-        await process.run(
-            "sudo",
+        await sudo.run(
             "nvidia-ctk",
             "cdi",
             "generate",

@@ -1,41 +1,43 @@
 """Flatpak apps and what they may use."""
 
-from bertbox import process
+from dotfiles import process
 
 
 async def list_installed():
-    listed = await process.run(
+    result = await process.run(
         "flatpak",
         "list",
         "--app",
         "--columns=application",
         check=False,
-        stdout=process.CAPTURE,
-        stderr=process.DISCARD,
+        stdout=process.PIPE,
+        stderr=process.DEVNULL,
     )
-    if listed.exit_code:
+    if result.returncode:
         return set()
     return {
-        line.strip() for line in listed.stdout.splitlines() if line.strip()
+        line.strip()
+        for line in result.stdout.decode().splitlines()
+        if line.strip()
     }
 
 
 async def permissions(app, kind):
     """What the app may use of a kind, such as "filesystems" or "sockets"."""
-    shown = await process.run(
+    result = await process.run(
         "flatpak",
         "info",
         "--show-permissions",
         "--user",
         app,
         check=False,
-        stdout=process.CAPTURE,
-        stderr=process.DISCARD,
+        stdout=process.PIPE,
+        stderr=process.DEVNULL,
     )
-    if shown.exit_code:
+    if result.returncode:
         return set()
     values = set()
-    for line in shown.stdout.splitlines():
+    for line in result.stdout.decode().splitlines():
         name, _, listed = line.strip().partition("=")
         if name == kind:
             values.update(

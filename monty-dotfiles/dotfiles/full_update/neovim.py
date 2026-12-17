@@ -1,13 +1,15 @@
 """Link the neovim configuration, and sync its plugins."""
 
-from bertbox import process, user
+import shutil
 
-from dotfiles import errors, fs
+from bertbox import user
+
+from dotfiles import errors, fs, process
 
 
 def new(repo, args):
     target = user.home() / ".config/nvim"
-    if not process.find("nvim"):
+    if not shutil.which("nvim"):
         fs.delete(target)
         fs.delete(user.home() / ".cache/nvim")
         fs.delete(user.home() / ".local/share/nvim")

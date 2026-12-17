@@ -1,8 +1,12 @@
 """Build cjpegli from source."""
 
-from bertbox import host, process, user
+import multiprocessing
+import os
+import platform
 
-from dotfiles import errors, fs
+from bertbox import user
+
+from dotfiles import errors, fs, process
 
 REPO_URL = "https://github.com/google/jpegli.git"
 BREW_DEPS = ["giflib", "jpeg-turbo", "libpng", "openexr", "zlib"]
@@ -11,7 +15,7 @@ PREFIX_DEPS = ["giflib", "jpeg-turbo", "libpng", "zlib"]
 
 async def remote_commit(install_dir):
     """The newest commit, or "" if the remote cannot tell."""
-    listed = await process.run(
+    result = await process.run(
         "git",
         "-C",
         install_dir,
@@ -19,9 +23,9 @@ async def remote_commit(install_dir):
         "origin",
         "main",
         check=False,
-        stdout=process.CAPTURE,
+        stdout=process.PIPE,
     )
-    return listed.stdout.partition("\t")[0]
+    return result.stdout.decode().partition("\t")[0]
 
 
 async def clone(install_dir):
@@ -59,11 +63,11 @@ async def build(install_dir, build_dir):
     await process.run("brew", "install", "--no-ask", *BREW_DEPS)
     prefixes = []
     for dependency in PREFIX_DEPS:
-        prefix = await process.run(
-            "brew", "--prefix", dependency, stdout=process.CAPTURE
+        result = await process.run(
+            "brew", "--prefix", dependency, stdout=process.PIPE
         )
-        prefixes.append(prefix.stdout.strip())
-    env = {"CMAKE_PREFIX_PATH": ":".join(prefixes)}
+        prefixes.append(result.stdout.decode().strip())
+    env = {**os.environ, "CMAKE_PREFIX_PATH": ":".join(prefixes)}
 
     fs.delete(build_dir)
     build_dir.mkdir(parents=True, exist_ok=True)
@@ -77,12 +81,12 @@ async def build(install_dir, build_dir):
         "-DBUILD_TESTING=OFF",
         env=env,
     )
-    jobs = str(host.cpus())
+    jobs = str(multiprocessing.cpu_count())
     await process.run("cmake", "--build", build_dir, "-j", jobs, env=env)
 
 
 def new(repo, args):
-    if host.os() != "macos":
+    if platform.system() != "Darwin":
         return errors.UnsupportedUpdate()
 
     async def run():
@@ -102,15 +106,15 @@ def new(repo, args):
         else:
             await clone(install_dir)
 
-        head = await process.run(
+        result = await process.run(
             "git",
             "-C",
             install_dir,
             "rev-parse",
             "HEAD",
-            stdout=process.CAPTURE,
+            stdout=process.PIPE,
         )
-        commit = head.stdout.strip()
+        commit = result.stdout.decode().strip()
         print(f"Building jpegli ({commit})...")
         await build(install_dir, build_dir)
 
