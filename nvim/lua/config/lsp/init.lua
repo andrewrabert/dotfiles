@@ -13,3 +13,4 @@ vim.api.nvim_create_autocmd("LspAttach", {
 require("config.lsp.rust")
 require("config.lsp.typescript")
 require("config.lsp.python")
+require("config.lsp.rune")

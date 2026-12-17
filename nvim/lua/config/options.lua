@@ -39,6 +39,9 @@ vim.g.clipboard = {
 }
 
 vim.filetype.add({
+	extension = {
+		rn = "rune",
+	},
 	pattern = {
 		[".*/*.ASM"] = "nasm",
 		[".*/*.MD"] = "markdown",
