@@ -1,6 +1,6 @@
 //! Pacman's packages.
 
-/// What "pacman -T" exits with if some dependencies are not satisfied.
+// What "pacman -T" exits with if some dependencies are not satisfied.
 const UNSATISFIED = 127;
 
 fn installed() {

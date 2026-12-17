@@ -525,7 +525,7 @@ fn expected_flatpak_filesystems(hostname) {
     }
 }
 
-/// The sockets each app may use.
+// The sockets each app may use.
 const EXPECTED_FLATPAK_SOCKETS = [#{ app: "md.obsidian.Obsidian", sockets: ["wayland"] }];
 
 /// The groups each user is in.
