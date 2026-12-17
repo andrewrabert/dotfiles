@@ -1,0 +1,45 @@
+//! Flatpak apps and what they may use.
+
+import "text" as text;
+
+fn list_installed() {
+    let listed = process::command("flatpak", ["list", "--app", "--columns=application"])
+        .stderr(process::DISCARD)
+        .allow_failure()
+        .capture();
+    if listed.exit_code != 0 {
+        return [];
+    }
+    listed.stdout_lines().map(|line| text::trimmed(line)).filter(|app| app != "")
+}
+
+/// What the app may use of a kind, such as "filesystems" or "sockets".
+fn permissions(app, kind) {
+    let shown = process::command("flatpak", ["info", "--show-permissions", "--user", app])
+        .stderr(process::DISCARD)
+        .allow_failure()
+        .capture();
+    let permissions = [];
+    if shown.exit_code != 0 {
+        return permissions;
+    }
+    for line in shown.stdout_lines() {
+        let setting = text::trimmed(line).split("=", 2);
+        if setting.len() == 2 && setting[0] == kind {
+            permissions += setting[1].split(";").map(|value| text::trimmed(value)).filter(|value| value != "");
+        }
+    }
+    permissions
+}
+
+fn install(remote, app) {
+    process::command("flatpak", ["install", "-y", "--user", remote, app]).run();
+}
+
+fn override_filesystem(app, path) {
+    process::command("flatpak", ["override", "--user", app, `--filesystem=${path}`]).run();
+}
+
+fn override_socket(app, socket) {
+    process::command("flatpak", ["override", "--user", app, `--socket=${socket}`]).run();
+}

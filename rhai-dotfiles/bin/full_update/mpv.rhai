@@ -1,0 +1,23 @@
+//! Link the mpv configuration.
+
+import "fs" as fs;
+
+fn prepare(repo, args) {
+    let target = path::join(path::home(), ".config/mpv");
+    if process::find("mpv") == () {
+        fs::delete(target);
+        return;
+    }
+    #{ repo: repo, target: target }
+}
+
+fn run(plan) {
+    let repo = plan.repo;
+    let target = plan.target;
+
+    let source = path::join(repo, "mpv");
+    if fs::realpath(target) != source {
+        print("Linking configuration ...");
+        fs::link(target, source);
+    }
+}

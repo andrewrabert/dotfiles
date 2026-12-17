@@ -1,0 +1,86 @@
+//! Commands of the dotfiles.
+
+import "commands/link_bin" as link_bin;
+import "extras" as extras;
+import "fs" as fs;
+import "update" as update;
+
+/// Runs one update by itself, unless it is not for this machine.
+fn run_update(module_path) {
+    import module_path as update;
+    let plan = update::prepare(fs::dotfiles(), []);
+    if plan != () {
+        update::run(plan);
+    }
+}
+
+fn update_command(matches) {
+    let pattern = matches.get_one("pattern");
+    let skip = (matches.get_many("skip") ?? []).map(|skipped| regex::compile(skipped));
+    if !matches.get_flag("list") {
+        return update::main(skip, pattern, matches.get_many("args") ?? []);
+    }
+    if pattern != () {
+        throw "--list takes no PATTERN";
+    }
+    update::list_steps(skip);
+}
+
+fn main(args) {
+    let parsed = cli::command("dotfiles")
+        .about("Set up this machine from the dotfiles")
+        .subcommand_required(true)
+        .arg_required_else_help(true)
+        .subcommand(cli::command("kde").about("Configure KDE Plasma"))
+        .subcommand(cli::command("kde-color-schemes").about("Generate per-app titlebar colors"))
+        .subcommand(cli::command("krita").about("Launch krita without splash"))
+        .subcommand(cli::command("link-bin").about("Link dotfiles scripts into the dotfiles bin"))
+        .subcommand(cli::command("macos").about("Install expected homebrew packages"))
+        .subcommand(cli::command("syncthing").about("Write .stignore includes"))
+        .subcommand(cli::command("add-extra")
+            .about("Link a repo's rhai-dotfiles directory, so update runs its updates too")
+            .arg(cli::arg("name")
+                .value_name("NAME")
+                .help("What to call the repo, such as private")
+                .required(true))
+            .arg(cli::arg("path")
+                .value_name("PATH")
+                .help("Its rhai-dotfiles directory")
+                .required(true)))
+        .subcommand(cli::command("update")
+            .about("Run every update")
+            .arg(cli::arg("skip")
+                .long("skip")
+                .value_name("REGEX")
+                .help("Skip updates whose path matches, e.g. '^private/'")
+                .action(cli::APPEND))
+            .arg(cli::arg("list")
+                .long("list")
+                .short('l')
+                .help("List the path of each update that would run, in order")
+                .action(cli::SET_TRUE))
+            .arg(cli::arg("pattern")
+                .value_name("PATTERN")
+                .help("Run only updates whose path matches this regex, e.g. '^public/60-'"))
+            .arg(cli::arg("args")
+                .value_name("ARGS")
+                .help("Arguments passed to each matching update")
+                .num_args_min(0)
+                .trailing_var_arg(true)
+                .allow_hyphen_values(true)))
+        .try_get_matches_from(args);
+
+    let chosen = parsed.subcommand();
+    let command = chosen[0];
+    let matches = chosen[1];
+    switch command {
+        "kde" => run_update("kde/settings"),
+        "kde-color-schemes" => run_update("kde/color_schemes"),
+        "krita" => run_update("commands/krita"),
+        "link-bin" => link_bin::main(),
+        "macos" => run_update("macos/packages"),
+        "syncthing" => run_update("commands/syncthing"),
+        "add-extra" => extras::add(matches.get_one("name"), matches.get_one("path")),
+        _ => update_command(matches),
+    }
+}
