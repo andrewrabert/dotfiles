@@ -1,8 +1,0 @@
-//! The machine's name in the dotfiles.
-
-pub fn name() {
-    match env::get("HOST_DOTFILES")? {
-        Some(override_name) if override_name != "" => Ok(override_name),
-        _ => ::host::name(),
-    }
-}

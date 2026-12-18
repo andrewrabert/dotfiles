@@ -20,6 +20,8 @@ fn expected_packages(hostname) {
             "bind", // dig
             "busybox",
             "cabextract",
+            "cargo-llvm-cov",
+            "cargo-machete",
             "cargo-outdated",
             "cdemu-client",
             "clang", // for clang-format
