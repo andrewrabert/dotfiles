@@ -1,9 +1,9 @@
 //! The groups users are in.
 
-/// Whether the group lists the user.
+/// Whether the user is in the group: the group lists them, or it is their primary group.
 fn is_in_group(user, group) {
     let found = user::group(group);
-    found != () && user in found.members
+    found != () && found.has_user(user)
 }
 
 fn add_to_group(user, group) {
