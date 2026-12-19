@@ -1,2 +1,2 @@
 #!/bin/sh
-exec bertbox rhaix "$(dirname "$(readlink -f "$0")")/rhai-dotfiles/bin/cli.rhai" "$@"
+exec bertbox rhaix run "$(dirname "$(readlink -f "$0")")/rhai-dotfiles/bin/cli.rhai" "$@"
