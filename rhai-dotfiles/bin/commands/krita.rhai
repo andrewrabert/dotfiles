@@ -5,7 +5,7 @@ import "text" as text;
 private fn wmclass() { "org.kde.krita" }
 
 /// The desktop files of krita in a directory, its main one first.
-fn desktop_files(applications) {
+fn krita_desktop_files(applications) {
     let found = [];
     let main_file = path::join(applications, `${wmclass()}.desktop`);
     if path::kind(main_file) != () {
@@ -45,14 +45,14 @@ fn prepare(repo, args) {
         ] {
             // Without its main desktop file, krita is not installed there.
             if path::kind(path::join(exports, `${wmclass()}.desktop`)) != () {
-                sources += desktop_files(exports);
+                sources += krita_desktop_files(exports);
             }
         }
     }
     let names = sources.map(|source| path::name(source));
 
     let applications = path::join(path::data(), "applications");
-    let stale = desktop_files(applications).filter(|installed| !(path::name(installed) in names));
+    let stale = krita_desktop_files(applications).filter(|installed| !(path::name(installed) in names));
     if sources.is_empty() && stale.is_empty() {
         return;
     }
