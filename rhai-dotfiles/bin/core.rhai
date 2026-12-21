@@ -18,6 +18,7 @@ fn updates() {
             "10-pikvm": "full_update/pikvm",
             "10-termux": "full_update/termux",
             "20-flatpak": "full_update/flatpak",
+            "25-artcraft": "full_update/artcraft",
             "30-nvm": "full_update/nvm",
             "30-rust": "full_update/rust",
             "35-uv": "full_update/uv",

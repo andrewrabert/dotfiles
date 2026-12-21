@@ -7,6 +7,17 @@ private fn repo_url() { "https://github.com/google/jpegli.git" }
 private fn brew_deps() { ["giflib", "jpeg-turbo", "libpng", "openexr", "zlib"] }
 private fn prefix_deps() { ["giflib", "jpeg-turbo", "libpng", "zlib"] }
 
+/// The checkout of jpegli that cjpegli is built in.
+private fn checkout() { path::join(fs::dotfiles_local(), "jpegli") }
+
+private fn build_dir() { path::join(checkout(), "build") }
+
+/// The cjpegli that was built, or () when there is none.
+fn built_cjpegli() {
+    let cjpegli = path::join(build_dir(), "tools/cjpegli");
+    if path::kind(cjpegli) == () { () } else { cjpegli }
+}
+
 fn cpu_count() {
     if process::find("nproc") != () {
         return text::trimmed(process::command("nproc", []).capture().stdout);
@@ -26,9 +37,8 @@ fn prepare(repo, args) {
 }
 
 fn run(plan) {
-    let home = path::home();
-    let install_dir = path::join(home, ".local/share/jpegli");
-    let build_dir = path::join(install_dir, "build");
+    let install_dir = checkout();
+    let build_dir = build_dir();
     let built_commit_file = path::join(build_dir, ".built-commit");
 
     if path::kind(path::join(install_dir, ".git")) == () {
@@ -85,7 +95,7 @@ fn run(plan) {
         .env("CMAKE_PREFIX_PATH", prefixes)
         .run();
 
-    fs::link(path::join(home, ".local/bin/cjpegli"), path::join(build_dir, "tools/cjpegli"));
+    fs::link(path::join(fs::dotfiles_local_bin(), "cjpegli"), built_cjpegli());
     files::write(built_commit_file, current_commit + "\n");
     print(`jpegli: built and installed cjpegli (${current_commit})`);
 }

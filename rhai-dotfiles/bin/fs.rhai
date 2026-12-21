@@ -10,6 +10,26 @@ fn dotfiles() {
     path::parent(path::parent(scripts()))
 }
 
+/// The user's own bin, ~/.local/bin.
+fn local_bin() {
+    path::join(path::home(), ".local/bin")
+}
+
+/// What the dotfiles keep for this machine alone, outside of git.
+fn dotfiles_local() {
+    path::join(dotfiles(), ".local")
+}
+
+/// The dotfiles' bin, which PATH has: links to what this machine runs.
+fn dotfiles_local_bin() {
+    path::join(dotfiles_local(), "bin")
+}
+
+/// Where the dotfiles keep AppImages, each app's in a directory of the app's name.
+fn appimages() {
+    path::join(dotfiles_local(), "appimage")
+}
+
 /// The path with every symlink followed, or as it is if nothing is there.
 fn realpath(path) {
     try {

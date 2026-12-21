@@ -1,5 +1,7 @@
 //! Update uv's tools, and the dotfiles' uv scripts.
 
+import "fs" as fs;
+
 private fn uv_url() { "https://astral.sh/uv/install.sh" }
 
 fn install_uv_sh() {
@@ -10,7 +12,7 @@ fn install_uv_sh() {
     process::command(scratch.path, []).env("INSTALLER_NO_MODIFY_PATH", "1").run();
     print("Successfully installed uv");
     let directories = env::get("PATH") ?? "";
-    env::set("PATH", `${path::home()}/.local/bin:${directories}`);
+    env::set("PATH", `${fs::local_bin()}:${directories}`);
 }
 
 fn prepare(repo, args) {
@@ -22,11 +24,10 @@ fn prepare(repo, args) {
     if !matches.get_flag("force") && process::find("uv") == () {
         return;
     }
-    #{ repo: repo, uv_sh: matches.get_flag("uv-sh") }
+    #{ uv_sh: matches.get_flag("uv-sh") }
 }
 
 fn run(plan) {
-    let repo = plan.repo;
     let uv_sh = plan.uv_sh;
 
     if process::find("uv") == () {
@@ -45,5 +46,5 @@ fn run(plan) {
     process::command("uv", ["tool", "upgrade", "--all"]).run();
 
     print("Updating uv PEP 723 scripts in dotfiles...");
-    process::command("uv-update-all", [path::join(repo, ".local/bin")]).allow_failure().run();
+    process::command("uv-update-all", [fs::dotfiles_local_bin()]).allow_failure().run();
 }

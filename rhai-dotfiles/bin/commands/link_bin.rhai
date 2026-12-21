@@ -1,7 +1,9 @@
 //! Link the scripts this machine uses into the dotfiles bin.
 
+import "appimage" as appimage;
 import "extras" as extras;
 import "fs" as fs;
+import "full_update/jpegli" as jpegli;
 import "machine" as machine;
 
 /// The script directories that only some hosts use.
@@ -44,9 +46,13 @@ fn link_target(script) {
     }
 }
 
-/// What each name in the bin links to.
+/// What each name in the bin links to: what was installed into the dotfiles, then the scripts, which override it.
 fn collect_links(sources) {
-    let links = #{};
+    let links = appimage::installed();
+    let cjpegli = jpegli::built_cjpegli();
+    if cjpegli != () {
+        links["cjpegli"] = cjpegli;
+    }
     for source in sources {
         let scripts = switch path::kind(fs::realpath(source)) {
             "directory" => directory::list(source),
@@ -62,7 +68,7 @@ fn collect_links(sources) {
 
 fn main() {
     let primary = fs::dotfiles();
-    let dest = path::join(primary, ".local/bin");
+    let dest = fs::dotfiles_local_bin();
     directory::create(dest);
 
     let links = collect_links(collect_sources(primary, extras::roots(), machine::name(), dest));

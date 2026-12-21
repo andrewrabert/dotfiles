@@ -1,11 +1,13 @@
 //! Remove the symlinks in ~/.local/bin that lead nowhere.
 
+import "fs" as fs;
+
 fn prepare(repo, args) {
     #{}
 }
 
 fn run(plan) {
-    let bin = path::join(path::home(), ".local/bin");
+    let bin = fs::local_bin();
     if path::kind(bin) == () {
         return;
     }

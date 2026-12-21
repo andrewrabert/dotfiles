@@ -32,6 +32,10 @@ fn permissions(app, kind) {
     permissions
 }
 
+fn add_remote(remote, url) {
+    process::command("flatpak", ["remote-add", "--user", "--if-not-exists", remote, url]).run();
+}
+
 fn install(remote, app) {
     process::command("flatpak", ["install", "-y", "--user", remote, app]).run();
 }
