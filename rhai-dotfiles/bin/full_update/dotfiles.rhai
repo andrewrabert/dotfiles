@@ -3,6 +3,7 @@
 import "commands/link_bin" as link_bin;
 import "extras" as extras;
 import "fs" as fs;
+import "zsh" as zsh;
 
 fn sudo_test(flag, path) {
     process::command("sudo", ["test", flag, path]).allow_failure().run().exit_code == 0
@@ -67,15 +68,19 @@ fn update_repo(name, root, hostname, matches, no_push) {
 
 /// Writes the zsh completions of the dotfiles command, as the fetched scripts declare it.
 fn update_zsh_completions() {
+    if process::find("zsh") == () {
+        return;
+    }
     let declaration = path::join(fs::scripts(), "cli.rhai");
     let generated = process::command(env::current_exe(), ["rhaix", "completions", "zsh", declaration]).capture();
-    let completions = fs::zsh_completions("dotfiles");
+    let completions = zsh::completions("dotfiles");
     if path::kind(completions) != () && files::read(completions) == generated.stdout {
         return;
     }
     print(`Writing ${completions}`);
     directory::create(path::parent(completions));
     files::write_atomic(completions, generated.stdout);
+    zsh::reload_completions();
 }
 
 fn prepare(repo, args) {

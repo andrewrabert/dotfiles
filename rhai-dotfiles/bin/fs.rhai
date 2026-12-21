@@ -25,11 +25,6 @@ fn dotfiles_local_bin() {
     path::join(dotfiles_local(), "bin")
 }
 
-/// The zsh completions of a command, where zsh's fpath has them.
-fn zsh_completions(command) {
-    path::join(dotfiles_local(), `zcomp/_${command}`)
-}
-
 /// Where the dotfiles keep AppImages, each app's in a directory of the app's name.
 fn appimages() {
     path::join(dotfiles_local(), "appimage")

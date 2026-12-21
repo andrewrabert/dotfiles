@@ -2,6 +2,7 @@
 
 import "fs" as fs;
 import "machine" as machine;
+import "zsh" as zsh;
 
 fn prepare(repo, args) {
     let home = path::home();
@@ -25,6 +26,5 @@ fn run(plan) {
     if path::kind(zlogin) != () {
         fs::link(path::join(home, ".zlogin"), zlogin);
     }
-    files::delete(path::join(home, ".zcompdump"));
-    process::command("zsh", ["-ic", "echo -n"]).run();
+    zsh::reload_completions();
 }
