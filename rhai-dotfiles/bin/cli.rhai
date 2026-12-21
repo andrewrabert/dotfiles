@@ -26,8 +26,9 @@ fn update_command(matches) {
     update::list_steps(skip);
 }
 
-fn main(args) {
-    let parsed = cli::command("dotfiles")
+/// The dotfiles command line.
+fn command() {
+    cli::command("dotfiles")
         .about("Set up this machine from the dotfiles")
         .subcommand_required(true)
         .arg_required_else_help(true)
@@ -68,7 +69,10 @@ fn main(args) {
                 .num_args_min(0)
                 .trailing_var_arg(true)
                 .allow_hyphen_values(true)))
-        .try_get_matches_from(args);
+}
+
+fn main(args) {
+    let parsed = command().try_get_matches_from(args);
 
     let chosen = parsed.subcommand();
     let command = chosen[0];

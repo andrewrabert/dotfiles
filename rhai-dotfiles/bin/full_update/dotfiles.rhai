@@ -2,6 +2,7 @@
 
 import "commands/link_bin" as link_bin;
 import "extras" as extras;
+import "fs" as fs;
 
 fn sudo_test(flag, path) {
     process::command("sudo", ["test", flag, path]).allow_failure().run().exit_code == 0
@@ -64,6 +65,19 @@ fn update_repo(name, root, hostname, matches, no_push) {
     }
 }
 
+/// Writes the zsh completions of the dotfiles command, as the fetched scripts declare it.
+fn update_zsh_completions() {
+    let declaration = path::join(fs::scripts(), "cli.rhai");
+    let generated = process::command(env::current_exe(), ["rhaix", "completions", "zsh", declaration]).capture();
+    let completions = fs::zsh_completions("dotfiles");
+    if path::kind(completions) != () && files::read(completions) == generated.stdout {
+        return;
+    }
+    print(`Writing ${completions}`);
+    directory::create(path::parent(completions));
+    files::write_atomic(completions, generated.stdout);
+}
+
 fn prepare(repo, args) {
     let matches = cli::command("00-dotfiles")
         .about("Update the dotfiles repos")
@@ -95,4 +109,5 @@ fn run(plan) {
         update_repo(extra.name, extra.root, hostname, matches, no_push);
     }
     link_bin::main();
+    update_zsh_completions();
 }
