@@ -51,6 +51,9 @@ sudo systemctl enable --now wg-quick@wormhole
 
 echo Starting Docker ...
 sudo systemctl enable --now docker
+# discard the forgejo runners' docker daemon container, whose leftover
+# docker.pid stops it from starting; its data lives in named volumes
+sol-docker compose rm --stop --force forgejo-dind
 sol-docker start
 
 echo Starting podman ...
