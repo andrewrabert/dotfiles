@@ -171,13 +171,15 @@ fn prepare(repo, args) {
 fn run(repo) {
     let hostname = machine::name();
     let source = path::join(repo, `kde/applications_host/${hostname}`);
-    let target = path::join(path::data(), "applications/dotfiles-localhost");
+    let user_applications = path::join(path::data(), "applications");
+    let target = path::join(user_applications, "dotfiles-localhost");
     if path::kind(source) != () {
         directory::create(target);
         process::command("rsync", ["-avq", "--delete", `${source}/`, target]).run();
     } else {
         fs::delete(target);
     }
-    process::command("update-desktop-database", []).run();
+    directory::create(user_applications);
+    process::command("update-desktop-database", [user_applications]).run();
     configure_kde(hostname, repo);
 }
