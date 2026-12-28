@@ -12,6 +12,7 @@ fn expected_packages(hostname) {
     if hostname in ["sol", "mars", "phobos"] {
         packages += [
             "7zip",
+            "arch-wiki-docs",
             "aria2",
             "aweber-cli",
             "base",
