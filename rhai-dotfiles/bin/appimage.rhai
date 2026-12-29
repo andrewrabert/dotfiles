@@ -1,6 +1,7 @@
 //! The AppImages the dotfiles keep, each run as its app's name from the dotfiles bin.
 
 import "fs" as fs;
+import "log" as log;
 
 /// The AppImage of each app the dotfiles keep, by the app's name.
 fn installed() {
@@ -22,7 +23,7 @@ fn ensure(app, name, url) {
     let kept = path::join(fs::appimages(), app);
     let appimage = path::join(kept, name);
     if path::kind(appimage) == () {
-        log::info(`Installing AppImage ${name}`);
+        log::log(log::INFO, `Installing AppImage ${name}`);
         let download = temp::directory();
         let downloaded = path::join(download.path, name);
         process::command("curl", ["--fail", "--silent", "--show-error", "--location", "--output", downloaded, url]).run();

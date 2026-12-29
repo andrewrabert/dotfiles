@@ -2,6 +2,7 @@
 //!
 //! Each gets a KDE color scheme per mode, and a KWin rule that applies the one for the current mode.
 
+import "log" as log;
 import "text" as text;
 
 // #fcfcfc, dimmed to 40%.
@@ -194,7 +195,7 @@ fn set_rules(titlebar, mode) {
             existing.sort();
             wanted.sort();
             if existing != wanted {
-                log::warn(`Rule for ${window.wmclass} has different keys, so it is not updated: it has ${existing}, not ${wanted}`);
+                log::log(log::WARN, `Rule for ${window.wmclass} has different keys, so it is not updated: it has ${existing}, not ${wanted}`);
                 names.push(name);
                 continue;
             }
@@ -288,7 +289,7 @@ fn run(repo) {
         for scheme in directory::glob(path::join(schemes, pattern)) {
             if !(scheme in wanted) {
                 files::delete(scheme);
-                log::info(`Removed ${scheme}`);
+                log::log(log::INFO, `Removed ${scheme}`);
                 schemes_changed = true;
             }
         }

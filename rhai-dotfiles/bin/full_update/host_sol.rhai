@@ -1,6 +1,7 @@
 //! Update sol's services.
 
 import "fs" as fs;
+import "log" as log;
 import "machine" as machine;
 
 fn prepare(repo, args) {
@@ -22,6 +23,6 @@ fn run(repo) {
     process::command("sol-docker", ["pull"]).run();
     process::command("sol-repotool", ["update"]).run();
 
-    log::info(":: Generating NVIDIA CDI spec");
+    log::log(log::INFO, ":: Generating NVIDIA CDI spec");
     process::command("sudo", ["nvidia-ctk", "cdi", "generate", "--output=/etc/cdi/nvidia.yaml"]).run();
 }

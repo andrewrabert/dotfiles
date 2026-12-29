@@ -1,6 +1,7 @@
 //! Build cjpegli from source.
 
 import "fs" as fs;
+import "log" as log;
 import "text" as text;
 
 private fn repo_url() { "https://github.com/google/jpegli.git" }
@@ -42,7 +43,7 @@ fn run(plan) {
     let built_commit_file = path::join(build_dir, ".built-commit");
 
     if path::kind(path::join(install_dir, ".git")) == () {
-        log::info("Cloning jpegli...");
+        log::log(log::INFO, "Cloning jpegli...");
         process::command("git", [
             "clone",
             "--depth",
@@ -59,10 +60,10 @@ fn run(plan) {
         let fields = remote.stdout.split("\t", 2);
         let remote_commit = if fields.len() == 2 { fields[0] } else { "" };
         if path::kind(built_commit_file) != () && text::trimmed(files::read(built_commit_file)) == remote_commit {
-            log::info(`jpegli: already up to date (${remote_commit})`);
+            log::log(log::INFO, `jpegli: already up to date (${remote_commit})`);
             return;
         }
-        log::info("Updating jpegli...");
+        log::log(log::INFO, "Updating jpegli...");
         for arguments in [
             ["fetch", "--depth", "1", "origin", "main"],
             ["reset", "--hard", "origin/main"],
@@ -85,7 +86,7 @@ fn run(plan) {
         prefixes = if prefixes == "" { prefix } else { `${prefixes}:${prefix}` };
     }
 
-    log::info(`Building jpegli (${current_commit})...`);
+    log::log(log::INFO, `Building jpegli (${current_commit})...`);
     fs::delete(build_dir);
     directory::create(build_dir);
     process::command("cmake", ["-S", install_dir, "-B", build_dir, "-DCMAKE_BUILD_TYPE=Release", "-DBUILD_TESTING=OFF"])
@@ -97,5 +98,5 @@ fn run(plan) {
 
     fs::link(path::join(fs::dotfiles_local_bin(), "cjpegli"), built_cjpegli());
     files::write(built_commit_file, current_commit + "\n");
-    log::info(`jpegli: built and installed cjpegli (${current_commit})`);
+    log::log(log::INFO, `jpegli: built and installed cjpegli (${current_commit})`);
 }

@@ -1,5 +1,7 @@
 //! Update the flatpak apps.
 
+import "log" as log;
+
 private fn flathub_url() { "https://flathub.org/repo/flathub.flatpakrepo" }
 
 fn prepare(repo, args) {
@@ -11,7 +13,7 @@ fn prepare(repo, args) {
 
 fn run(plan) {
     for install_type in ["--user", "--system"] {
-        log::info(`flatpak: ${install_type}`);
+        log::log(log::INFO, `flatpak: ${install_type}`);
         for arguments in [
             ["remote-add", install_type, "--if-not-exists", "flathub", flathub_url()],
             ["update", install_type, "--assumeyes"],

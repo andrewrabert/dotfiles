@@ -1,5 +1,7 @@
 //! Update PiKVM's packages, keeping each installed one in the cache.
 
+import "log" as log;
+
 fn announce(message) {
     terminal::println(terminal::colored(`==> ${message}`, terminal::BLUE));
 }
@@ -33,7 +35,7 @@ fn run(plan) {
     arguments += installed_packages();
     let locations = process::command("pacman", arguments).stderr(process::DISCARD).allow_failure().capture();
     if locations.stdout_lines().all(|location| location.starts_with("file://")) {
-        log::info("All packages cached");
+        log::log(log::INFO, "All packages cached");
     } else {
         terminal::println(terminal::colored("Some packages not cached, downloading...", terminal::RED));
         let arguments = ["-Sw", "--noconfirm"];

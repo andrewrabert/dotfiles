@@ -1,6 +1,7 @@
 //! Set up Termux.
 
 import "fs" as fs;
+import "log" as log;
 
 private fn sshd_config() { "/data/data/com.termux/files/usr/etc/ssh/sshd_config" }
 private fn sshd_config_text() { "PrintMotd no\nPasswordAuthentication no\nSubsystem sftp /data/data/com.termux/files/usr/libexec/sftp-server\n" }
@@ -18,7 +19,7 @@ fn run(repo) {
         let target = path::join(home, config.name);
         let source = path::join(repo, config.source);
         if fs::realpath(target) != source {
-            log::info("Linking configuration ...");
+            log::log(log::INFO, "Linking configuration ...");
             fs::link(target, source);
         }
     }
@@ -27,7 +28,7 @@ fn run(repo) {
     process::command("sv-enable", ["sshd"]).run();
 
     if path::kind(sshd_config()) != () {
-        log::info("Linking sshd configuration ...");
+        log::log(log::INFO, "Linking sshd configuration ...");
         files::write(sshd_config(), sshd_config_text());
     }
 

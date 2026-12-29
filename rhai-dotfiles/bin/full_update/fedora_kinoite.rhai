@@ -1,5 +1,7 @@
 //! Upgrade Fedora Kinoite.
 
+import "log" as log;
+
 fn prepare(repo, args) {
     let matches = cli::command("10-fedora-kinoite")
         .about("Upgrade Fedora Kinoite")
@@ -39,7 +41,7 @@ fn run(plan) {
     let latest = latest_version();
     if current < latest {
         if rebase {
-            log::info(`Rebasing from Fedora ${current} to ${latest}`);
+            log::log(log::INFO, `Rebasing from Fedora ${current} to ${latest}`);
             process::command("sudo", ["rpm-ostree", "rebase", `fedora:fedora/${latest}/x86_64/kinoite`]).run();
             return;
         }

@@ -1,5 +1,7 @@
 //! Install the NetworkManager dispatcher scripts.
 
+import "log" as log;
+
 private fn target_dir() { "/etc/NetworkManager/dispatcher.d" }
 
 fn prepare(repo, args) {
@@ -21,7 +23,7 @@ fn run(plan) {
             .allow_failure()
             .run();
         if compared.exit_code != 0 {
-            log::info(`Syncing ${target}`);
+            log::log(log::INFO, `Syncing ${target}`);
             process::command("sudo", ["mkdir", "-p", target_dir()]).run();
             process::command("sudo", ["cp", source, target]).run();
         }

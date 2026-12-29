@@ -3,6 +3,7 @@
 import "commands/link_bin" as link_bin;
 import "extras" as extras;
 import "fs" as fs;
+import "log" as log;
 import "zsh" as zsh;
 
 fn sudo_test(flag, path) {
@@ -36,11 +37,11 @@ fn update_non_user(root, tag, verbose) {
             let warning = `Warning: ${target} is a symlink but source is not, skipping`;
             terminal::println(terminal::colored(warning, terminal::BLUE));
         } else if !is_same(source, target) {
-            log::info(`Syncing ${target}`);
+            log::log(log::INFO, `Syncing ${target}`);
             process::command("sudo", ["mkdir", "-p", path::parent(target)]).run();
             process::command("sudo", ["cp", source, target]).run();
         } else if verbose {
-            log::info(`Found ${tag} ${target}`);
+            log::log(log::INFO, `Found ${tag} ${target}`);
         }
     }
 }
@@ -77,7 +78,7 @@ fn update_zsh_completions() {
     if path::kind(completions) != () && files::read(completions) == generated.stdout {
         return;
     }
-    log::info(`Writing ${completions}`);
+    log::log(log::INFO, `Writing ${completions}`);
     directory::create(path::parent(completions));
     files::write_atomic(completions, generated.stdout);
     zsh::reload_completions();

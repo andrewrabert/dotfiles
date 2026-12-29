@@ -1,5 +1,7 @@
 //! Have each synced folder ignore what the ignore file synced inside it says.
 
+import "log" as log;
+
 private fn stignore_include() {
     [
     #{ folder: "syncthing/default", include: ".syncthing/ignore_default_folder.txt" },
@@ -26,7 +28,7 @@ fn run(plan) {
 
     for wanted in synced {
         if path::kind(wanted.stignore) == () || files::read(wanted.stignore) != wanted.contents {
-            log::info(`Writing ${wanted.stignore}`);
+            log::log(log::INFO, `Writing ${wanted.stignore}`);
             files::write(wanted.stignore, wanted.contents);
         }
     }

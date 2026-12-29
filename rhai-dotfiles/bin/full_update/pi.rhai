@@ -1,5 +1,7 @@
 //! Update the pi coding agent.
 
+import "log" as log;
+
 fn prepare(repo, args) {
     let matches = cli::command("60-pi")
         .about("Update the pi coding agent")
@@ -16,7 +18,7 @@ fn run(plan) {
     let force = plan.force;
 
     if force {
-        log::info("Updating pi coding agent...");
+        log::log(log::INFO, "Updating pi coding agent...");
         process::command("npm", ["install", "-g", "--ignore-scripts", "@earendil-works/pi-coding-agent"]).run();
     }
     if process::find("pi") != () {

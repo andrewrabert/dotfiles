@@ -3,6 +3,7 @@
 import "arch_linux/pacman" as pacman;
 import "flatpak" as flatpak;
 import "fs" as fs;
+import "log" as log;
 import "machine" as machine;
 import "systemd" as systemd;
 import "users" as users;
@@ -598,11 +599,11 @@ fn ensure_packages(hostname) {
         }
     }
     if !missing.is_empty() {
-        log::info("Installing missing packages ...");
+        log::log(log::INFO, "Installing missing packages ...");
         pacman::install(missing, []);
     }
     if !wrong_reason.is_empty() {
-        log::info("Marking packages as explicitly installed ...");
+        log::log(log::INFO, "Marking packages as explicitly installed ...");
         pacman::set_reason(wrong_reason, "--asexplicit");
     }
 }
@@ -620,7 +621,7 @@ fn ensure_package_dependencies(hostname) {
     }
     let missing = pacman::unsatisfied(expected.keys());
     if !missing.is_empty() {
-        log::info("Installing missing dependencies ...");
+        log::log(log::INFO, "Installing missing dependencies ...");
         pacman::install(missing, ["--asdeps"]);
     }
 }
@@ -637,7 +638,7 @@ fn ensure_flatpak_permissions(hostname) {
             let shown = filesystem;
             shown.replace("/:", ":");
             if !(shown in current) {
-                log::info(`Granting ${expected.app} access to ${filesystem}`);
+                log::log(log::INFO, `Granting ${expected.app} access to ${filesystem}`);
                 flatpak::override_filesystem(expected.app, filesystem);
             }
         }
@@ -649,7 +650,7 @@ fn ensure_flatpak_permissions(hostname) {
         let current = flatpak::permissions(expected.app, "sockets");
         for socket in expected.sockets {
             if !(socket in current) {
-                log::info(`Granting ${expected.app} socket ${socket}`);
+                log::log(log::INFO, `Granting ${expected.app} socket ${socket}`);
                 flatpak::override_socket(expected.app, socket);
             }
         }
@@ -664,7 +665,7 @@ fn ensure_flatpaks(hostname) {
     for expected in expected_flatpaks(hostname) {
         for app in expected.apps {
             if !(app in installed) {
-                log::info(`Installing missing flatpak ${app} from ${expected.remote}`);
+                log::log(log::INFO, `Installing missing flatpak ${app} from ${expected.remote}`);
                 flatpak::install(expected.remote, app);
             }
         }
@@ -696,7 +697,7 @@ fn ensure_using_systemd_resolved() {
     let source = "/run/systemd/resolve/stub-resolv.conf";
     let target = "/etc/resolv.conf";
     if fs::realpath(target) != source {
-        log::info(`Linking ${target} to ${source}`);
+        log::log(log::INFO, `Linking ${target} to ${source}`);
         process::command("sudo", ["ln", "-sfn", source, target]).run();
     }
 }
@@ -707,7 +708,7 @@ fn install_efi_shell() {
     // Not 0 either if there is no target yet.
     let compared = process::command("sudo", ["cmp", "--silent", source, target]).allow_failure().run();
     if compared.exit_code != 0 {
-        log::info(`Installing ${target}`);
+        log::log(log::INFO, `Installing ${target}`);
         process::command("sudo", ["cp", source, target]).run();
     }
 }

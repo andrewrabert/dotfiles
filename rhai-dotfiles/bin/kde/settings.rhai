@@ -2,6 +2,7 @@
 
 import "fs" as fs;
 import "kde/kconfig" as kconfig;
+import "log" as log;
 import "machine" as machine;
 import "text" as text;
 
@@ -112,7 +113,7 @@ fn warn_if_logout_needed() {
         files::write(pid_file, current_pid);
     }
     if current_pid == stored_pid || stored_pid == "" {
-        log::warn("Logout required to load updated shortcuts.");
+        log::log(log::WARN, "Logout required to load updated shortcuts.");
     }
 }
 

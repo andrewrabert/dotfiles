@@ -1,6 +1,7 @@
 //! Link the ruff configuration.
 
 import "fs" as fs;
+import "log" as log;
 
 fn prepare(repo, args) {
     let target = path::join(path::home(), ".config/ruff");
@@ -17,7 +18,7 @@ fn run(plan) {
 
     let source = path::join(repo, "ruff");
     if fs::realpath(target) != source {
-        log::info("Linking configuration ...");
+        log::log(log::INFO, "Linking configuration ...");
         fs::link(target, source);
     }
 }

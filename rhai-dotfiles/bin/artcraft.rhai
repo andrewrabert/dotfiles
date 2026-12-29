@@ -4,6 +4,7 @@
 
 import "appimage" as appimage;
 import "flatpak" as flatpak;
+import "log" as log;
 import "text" as text;
 
 private fn remote() { "artcraft-oci" }
@@ -21,7 +22,7 @@ fn ensure_flatpaks(apps) {
     for app in apps {
         let id = flatpak_id(app);
         if !(id in installed) {
-            log::info(`Installing missing flatpak ${id} from ${remote()}`);
+            log::log(log::INFO, `Installing missing flatpak ${id} from ${remote()}`);
             flatpak::install(remote(), id);
         }
     }
@@ -34,18 +35,18 @@ fn connect_agents_to_photocraft() {
     let photocraft = flatpak_id("photocraft");
     let preferences_file = path::join(flatpak::settings(photocraft), "photocraft/config.toml");
     if path::kind(preferences_file) == () {
-        log::error("PhotoCraft has no preferences yet: open it once, quit it, then try again");
+        log::log(log::ERROR, "PhotoCraft has no preferences yet: open it once, quit it, then try again");
         process::exit(1);
     }
     let preferences = toml::parse(files::read(preferences_file));
     let integrations = preferences.integrations ?? #{};
     if integrations.connectAgents == true {
-        log::info("Agents may already connect to PhotoCraft");
+        log::log(log::INFO, "Agents may already connect to PhotoCraft");
         return;
     }
     // An open PhotoCraft would not see the change, and could save its own preferences over it.
     if flatpak::is_running(photocraft) {
-        log::error("PhotoCraft is open: quit it, then try again");
+        log::log(log::ERROR, "PhotoCraft is open: quit it, then try again");
         process::exit(1);
     }
     integrations.connectAgents = true;
@@ -53,7 +54,7 @@ fn connect_agents_to_photocraft() {
     let mode = files::mode(preferences_file);
     files::write_atomic(preferences_file, toml::text(preferences));
     files::set_mode(preferences_file, mode);
-    log::info("Agents may connect to PhotoCraft the next time it opens");
+    log::log(log::INFO, "Agents may connect to PhotoCraft the next time it opens");
 }
 
 /// The version of the app's latest release, such as "0.24.6".

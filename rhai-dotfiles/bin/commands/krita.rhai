@@ -1,5 +1,6 @@
 //! Launch krita without its splash screen.
 
+import "log" as log;
 import "text" as text;
 
 private fn wmclass() { "org.kde.krita" }
@@ -80,7 +81,7 @@ fn run(plan) {
         changed += 1;
     }
     if changed > 0 {
-        log::info(`updated ${changed} krita desktop files`);
+        log::log(log::INFO, `updated ${changed} krita desktop files`);
         process::command("update-desktop-database", []).run();
     }
 }

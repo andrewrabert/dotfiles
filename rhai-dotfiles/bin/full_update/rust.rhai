@@ -1,20 +1,21 @@
 //! Update the Rust toolchains.
 
 import "fs" as fs;
+import "log" as log;
 
 private fn rustup_url() { "https://sh.rustup.rs" }
 
 fn install_rustup_sh() {
     let cargo_home = path::join(path::home(), ".cargo");
     env::set("CARGO_HOME", cargo_home);
-    log::info(`Installing rustup from ${rustup_url()}`);
+    log::log(log::INFO, `Installing rustup from ${rustup_url()}`);
     let scratch = temp::file();
     process::command("curl", ["-o", scratch.path, rustup_url()]).run();
     files::set_mode(scratch.path, 0o755);
     process::command(scratch.path, ["-y", "--no-modify-path"])
         .env("RUSTUP_INIT_SKIP_PATH_CHECK", "yes")
         .run();
-    log::info("Successfully installed rustup");
+    log::log(log::INFO, "Successfully installed rustup");
     let directories = env::get("PATH") ?? "";
     env::set("PATH", `${cargo_home}/bin:${directories}`);
 }
@@ -43,7 +44,7 @@ fn run(plan) {
 
     if process::find("rustup") == () {
         if !rustup_sh && process::find("pacman") != () {
-            log::info("Installing rustup via pacman");
+            log::log(log::INFO, "Installing rustup via pacman");
             process::command("sudo", ["pacman", "-S", "--needed", "--noconfirm", "rustup"]).run();
         } else {
             install_rustup_sh();
@@ -51,11 +52,11 @@ fn run(plan) {
     }
 
     if !has_installed(["toolchain", "list"], "stable-") {
-        log::info("Installing toolchain: stable");
+        log::log(log::INFO, "Installing toolchain: stable");
         process::command("rustup", ["toolchain", "install", "stable"]).run();
     }
     if !has_installed(["component", "list", "--installed"], "rust-analyzer-") {
-        log::info("Installing component: rust-analyzer");
+        log::log(log::INFO, "Installing component: rust-analyzer");
         process::command("rustup", ["component", "add", "rust-analyzer"]).run();
     }
     process::command("rustup", ["update"]).run();
@@ -64,7 +65,7 @@ fn run(plan) {
     let target = path::join(cargo_home, "config.toml");
     let source = path::join(repo, "cargo/config.toml");
     if fs::realpath(target) != source {
-        log::info("Linking cargo config ...");
+        log::log(log::INFO, "Linking cargo config ...");
         fs::link(target, source);
     }
 }

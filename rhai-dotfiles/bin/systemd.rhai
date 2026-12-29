@@ -1,5 +1,6 @@
 //! The system's units.
 
+import "log" as log;
 import "text" as text;
 
 fn is_enabled(unit) {
@@ -17,6 +18,6 @@ fn enable_now(unit) {
     if is_enabled(unit) {
         return;
     }
-    log::info(`Enabling unit ${unit}`);
+    log::log(log::INFO, `Enabling unit ${unit}`);
     process::command("sudo", ["systemctl", "--system", "enable", "--now", "--", unit]).run();
 }

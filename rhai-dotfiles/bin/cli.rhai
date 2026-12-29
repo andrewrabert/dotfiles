@@ -3,6 +3,7 @@
 import "commands/link_bin" as link_bin;
 import "extras" as extras;
 import "fs" as fs;
+import "log" as log;
 import "update" as update;
 
 /// Runs one update by itself, unless it is not for this machine.
@@ -32,6 +33,10 @@ fn command() {
         .about("Set up this machine from the dotfiles")
         .subcommand_required(true)
         .arg_required_else_help(true)
+        .arg(cli::arg("log-level")
+            .long("log-level")
+            .value_name("LEVEL")
+            .help("Show only log messages of this level and above: debug, info, warn or error [default: info]"))
         .subcommand(cli::command("kde").about("Configure KDE Plasma"))
         .subcommand(cli::command("kde-color-schemes").about("Generate per-app titlebar colors"))
         .subcommand(cli::command("krita").about("Launch krita without splash"))
@@ -73,6 +78,11 @@ fn command() {
 
 fn main(args) {
     let parsed = command().try_get_matches_from(args);
+
+    let lowest_shown = parsed.get_one("log-level");
+    if lowest_shown != () {
+        log::show_from(lowest_shown);
+    }
 
     let chosen = parsed.subcommand();
     let command = chosen[0];
