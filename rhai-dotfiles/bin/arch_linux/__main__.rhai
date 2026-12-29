@@ -481,7 +481,6 @@ fn expected_package_dependencies(hostname) {
             "btrfs-progs",
             "fuse-overlayfs",
             "podman-compose",
-            "slirp4netns",
         ];
         dependencies["docker"] = [
             "btrfs-progs",
