@@ -59,7 +59,7 @@ case "$system" in
     Linux)
         if command -v termux-info >/dev/null 2>&1; then
             os=linux-android
-        elif ls /lib/ld-musl-* >/dev/null 2>&1; then
+        elif ! getconf GNU_LIBC_VERSION >/dev/null 2>&1 && ls /lib/ld-musl-* >/dev/null 2>&1; then
             os=unknown-linux-musl
         else
             os=unknown-linux-gnu
