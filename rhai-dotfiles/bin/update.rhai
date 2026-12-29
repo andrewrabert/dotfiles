@@ -103,12 +103,17 @@ fn is_read_only_root() {
     false
 }
 
+/// The path of each update that would run, in order.
+fn step_paths(skip) {
+    all_steps(resolve_host())
+        .map(|step| step.path)
+        .filter(|path| !skip.some(|skipped| skipped.is_match(path)))
+}
+
 /// Print the path of each update that would run, in order.
 fn list_steps(skip) {
-    for step in all_steps(resolve_host()) {
-        if !skip.some(|skipped| skipped.is_match(step.path)) {
-            stdout.writeln(step.path);
-        }
+    for path in step_paths(skip) {
+        stdout.writeln(path);
     }
 }
 
