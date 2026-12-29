@@ -27,6 +27,33 @@ fn ensure_flatpaks(apps) {
     }
 }
 
+/// Let AI agents connect to the open PhotoCraft flatpak, on the port chosen in its preferences.
+///
+/// PhotoCraft 0.24.6 has the setting, but nothing in its preferences window to change it.
+fn connect_agents_to_photocraft() {
+    let photocraft = flatpak_id("photocraft");
+    let preferences_file = path::join(flatpak::settings(photocraft), "photocraft/config.toml");
+    if path::kind(preferences_file) == () {
+        throw "PhotoCraft has no preferences yet: open it once, quit it, then try again";
+    }
+    let preferences = toml::parse(files::read(preferences_file));
+    let integrations = preferences.integrations ?? #{};
+    if integrations.connectAgents == true {
+        print("Agents may already connect to PhotoCraft");
+        return;
+    }
+    // An open PhotoCraft would not see the change, and could save its own preferences over it.
+    if flatpak::is_running(photocraft) {
+        throw "PhotoCraft is open: quit it, then try again";
+    }
+    integrations.connectAgents = true;
+    preferences.integrations = integrations;
+    let mode = files::mode(preferences_file);
+    files::write_atomic(preferences_file, toml::text(preferences));
+    files::set_mode(preferences_file, mode);
+    print("Agents may connect to PhotoCraft the next time it opens");
+}
+
 /// The version of the app's latest release, such as "0.24.6".
 fn latest_version(app) {
     let latest = process::command("curl", [

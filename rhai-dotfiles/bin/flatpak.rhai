@@ -13,6 +13,17 @@ fn list_installed() {
     listed.stdout_lines().map(|line| text::trimmed(line)).filter(|app| app != "")
 }
 
+fn is_running(app) {
+    process::command("flatpak", ["ps", "--columns=application"]).capture()
+        .stdout_lines()
+        .some(|running| text::trimmed(running) == app)
+}
+
+/// Where the app keeps its settings.
+fn settings(app) {
+    path::join(path::home(), `.var/app/${app}/config`)
+}
+
 /// What the app may use of a kind, such as "filesystems" or "sockets".
 fn permissions(app, kind) {
     let shown = process::command("flatpak", ["info", "--show-permissions", "--user", app])
