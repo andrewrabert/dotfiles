@@ -5,7 +5,7 @@ import "machine" as machine;
 
 private fn expected_flatpaks(hostname) {
     switch hostname {
-        "phobos" => ["photocraft", "vectorcraft"],
+        "phobos" => ["cadcraft", "lightcraft", "photocraft", "vectorcraft"],
         _ => [],
     }
 }
