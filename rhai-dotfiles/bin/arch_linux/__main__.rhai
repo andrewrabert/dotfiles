@@ -142,9 +142,11 @@ fn expected_packages(hostname) {
     }
     if hostname == "phobos" {
         packages += [
+            "blender",
             "fastflowlm",
             "fprintd",
             "lemonade-server",
+            "rust-blender-mcp",
         ];
     }
     if hostname in ["mars", "phobos"] {
