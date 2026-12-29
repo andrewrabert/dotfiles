@@ -29,11 +29,9 @@ end, {})
 
 vim.pack.add({
 	"https://github.com/tinted-theming/tinted-nvim",
-	"https://github.com/ibhagwan/fzf-lua",
 	{ src = "https://github.com/andrewrabert/yazi.nvim", version = "feature/remove-plenary-dependency" },
 })
 
 -- Plugin configurations
 require("plugins.tinted")
-require("plugins.fuzzy")
 require("plugins.yazi")

@@ -8,6 +8,8 @@ for i = 1, 9 do
 	vim.keymap.set("n", "<leader>b" .. i, ":" .. i .. "b<CR>")
 end
 
+vim.keymap.set("n", "<leader>x", "<cmd>Notes<cr>", { desc = "Notes" })
+
 -- toggles
 local silent = { silent = true }
 vim.keymap.set("n", "<C-n>", function()
