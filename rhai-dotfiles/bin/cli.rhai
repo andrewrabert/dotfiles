@@ -68,7 +68,7 @@ fn command() {
             .arg(cli::arg("pattern")
                 .value_name("PATTERN")
                 .help("Run only updates whose path matches this regex, e.g. '^public/60-'")
-                .value_candidates(|| update::step_paths([])))
+                .value_candidates(|| update::pattern_candidates()))
             .arg(cli::arg("args")
                 .value_name("ARGS")
                 .help("Arguments passed to each matching update")

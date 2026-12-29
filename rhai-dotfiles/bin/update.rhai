@@ -59,7 +59,7 @@ fn all_steps(hostname) {
             if hostname == pikvm() && !(name in pikvm_scripts()) {
                 continue;
             }
-            steps.push(#{ path: `${repo.source}/${name}`, repo: repo.repo, update_module: repo.updates[name] });
+            steps.push(#{ path: `${repo.source}/${name}`, name: name, repo: repo.repo, update_module: repo.updates[name] });
         }
     }
     steps
@@ -108,6 +108,18 @@ fn step_paths(skip) {
     all_steps(resolve_host())
         .map(|step| step.path)
         .filter(|path| !skip.some(|skipped| skipped.is_match(path)))
+}
+
+/// What a pattern completes to: the path of each update, then the name of each, which matches it in every repo.
+fn pattern_candidates() {
+    let steps = all_steps(resolve_host());
+    let candidates = steps.map(|step| step.path);
+    for step in steps {
+        if !(step.name in candidates) {
+            candidates.push(step.name);
+        }
+    }
+    candidates
 }
 
 /// Print the path of each update that would run, in order.
