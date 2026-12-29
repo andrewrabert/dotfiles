@@ -1,4 +1,5 @@
 #!/usr/bin/env sh
+export RUFF_NO_CACHE=true
 ruff format "$@"
 if ! ruff check --fix --unsafe-fixes "$@"; then
     ruff format "$@"
