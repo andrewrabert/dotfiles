@@ -46,6 +46,7 @@ fn expected_packages(hostname) {
             "git-lfs",
             "github-cli",
             "guestfs-tools",
+            "harmonize-git",
             "hdparm",
             "htop",
             "hyperfine",
