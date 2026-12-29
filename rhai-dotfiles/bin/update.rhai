@@ -94,26 +94,26 @@ fn run_step(step, matches) {
     update::run(plan);
 }
 
-/// The flags an update gets when no one named it: system files too, when every update runs.
-fn unnamed_flags(step, hostname, pattern) {
-    if pattern == () && step.name == "00-dotfiles" && hostname != pikvm() {
+/// The flags an update gets when every update runs: system files too, for the dotfiles.
+fn unnamed_flags(step, hostname) {
+    if step.name == "00-dotfiles" && hostname != pikvm() {
         ["--system"]
     } else {
         []
     }
 }
 
-/// Runs the steps: the named one with the flags it was given, the others with those of an unnamed update.
-fn run_steps(steps, hostname, skip, pattern, named) {
+/// Runs the steps but the skipped: the named one with the flags it was given, the others with those of an unnamed update.
+fn run_steps(steps, hostname, skip, named) {
     for step in steps {
-        if skip.some(|skipped| skipped.is_match(step.name)) {
+        if step.name in skip {
             announce(`Skipping ${step.name}`);
             continue;
         }
         let matches = if named != () {
             named[1]
         } else {
-            step_command(step).try_get_matches_from(unnamed_flags(step, hostname, pattern))
+            step_command(step).try_get_matches_from(unnamed_flags(step, hostname))
         };
         run_step(step, matches);
     }
@@ -129,11 +129,27 @@ fn is_read_only_root() {
     false
 }
 
+/// The name of every update, whatever the machine.
+fn names() {
+    every_step().map(|step| step.name)
+}
+
+/// Throws for a skipped name that no update has.
+fn check_skipped(skip) {
+    let known = names();
+    for skipped in skip {
+        if !(skipped in known) {
+            throw `${skipped} is not an update`;
+        }
+    }
+}
+
 /// The name of each update that would run, in order.
 fn step_names(skip) {
+    check_skipped(skip);
     all_steps(resolve_host())
         .map(|step| step.name)
-        .filter(|name| !skip.some(|skipped| skipped.is_match(name)))
+        .filter(|name| !(name in skip))
 }
 
 /// Print the name of each update that would run, in order.
@@ -143,8 +159,9 @@ fn list_steps(skip) {
     }
 }
 
-/// Runs every update, those whose name matches the pattern, or the named one: [name, the flags it was given].
-fn main(skip, pattern, named) {
+/// Runs every update but the skipped, or only the named one: [name, the flags it was given].
+fn main(skip, named) {
+    check_skipped(skip);
     let hostname = resolve_host();
     setup_environment(hostname);
     let steps = all_steps(hostname);
@@ -153,17 +170,11 @@ fn main(skip, pattern, named) {
         if steps.is_empty() {
             throw `${named[0]} is not an update of ${hostname}`;
         }
-    } else if pattern != () {
-        let wanted = regex::compile(pattern);
-        steps = steps.filter(|step| wanted.is_match(step.name));
-        if steps.is_empty() {
-            throw `no update step matches ${pattern}`;
-        }
     }
     if hostname == pikvm() && is_read_only_root() {
         process::command("rw", []).run();
         try {
-            run_steps(steps, hostname, skip, pattern, named);
+            run_steps(steps, hostname, skip, named);
         } catch (error) {
             process::command("ro", []).run();
             throw error;
@@ -171,5 +182,5 @@ fn main(skip, pattern, named) {
         process::command("ro", []).run();
         return;
     }
-    run_steps(steps, hostname, skip, pattern, named);
+    run_steps(steps, hostname, skip, named);
 }

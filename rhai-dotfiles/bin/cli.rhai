@@ -18,38 +18,32 @@ fn run_update(name) {
 }
 
 fn update_command(matches) {
-    let pattern = matches.get_one("pattern");
     let named = matches.subcommand();
-    let skip = (matches.get_many("skip") ?? []).map(|skipped| regex::compile(skipped));
-    if named != () && (pattern != () || !skip.is_empty() || matches.get_flag("list")) {
-        throw `${named[0]} runs by itself: it takes no PATTERN, --skip nor --list`;
+    let skip = matches.get_many("skip") ?? [];
+    if named != () && (!skip.is_empty() || matches.get_flag("list")) {
+        throw `${named[0]} runs by itself: it takes no --skip nor --list`;
     }
     if !matches.get_flag("list") {
-        return update::main(skip, pattern, named);
-    }
-    if pattern != () {
-        throw "--list takes no PATTERN";
+        return update::main(skip, named);
     }
     update::list_steps(skip);
 }
 
-/// The update command: every update, those a pattern matches, or one by name with the flags it alone takes.
+/// The update command: every update, or one by name with the flags it alone takes.
 fn update_declaration() {
     let declaration = cli::command("update")
         .about("Run every update, or the one named with its own flags")
         .arg(cli::arg("skip")
             .long("skip")
-            .value_name("REGEX")
-            .help("Skip updates whose name matches, e.g. '^private/'")
+            .value_name("UPDATE")
+            .help("Skip the update of this name, e.g. private/60-git")
+            .value_candidates(|| update::names())
             .action(cli::APPEND))
         .arg(cli::arg("list")
             .long("list")
             .short('l')
             .help("List the name of each update that would run, in order")
-            .action(cli::SET_TRUE))
-        .arg(cli::arg("pattern")
-            .value_name("PATTERN")
-            .help("Run only updates whose name matches this regex, e.g. '^60-'"));
+            .action(cli::SET_TRUE));
     for named in update::commands() {
         declaration = declaration.subcommand(named);
     }
