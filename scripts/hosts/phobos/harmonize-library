@@ -1,0 +1,28 @@
+#!/usr/bin/env -S harmonize --config
+[harmonize]
+source = "/home/ar/storage/Audio/Library"
+target = "/home/ar/storage/Audio/Lossy_opus_128"
+source_exclude = [
+    "*.accurip",
+    "*.auCDtect",
+    "*.cue",
+    "*.log",
+    "*.nfo",
+    "*.pdf",
+    "*.txt",
+]
+target_exclude = [
+    "/.stfolder",
+]
+
+[converters.audio]
+command = ["ffmpeg", "-y", "-i", "{input}", "-c:a", "libopus", "-b:a", "128k", "{output}"]
+
+[converters.image]
+command = ["bertbox", "img-convert", "--force", "-f", "jpeg", "--resize-mode", "shrink", "--width", "2560", "--height", "2560", "--output", "{output}", "{input}"]
+
+[mappings]
+".flac" = { converter = "audio", output_ext = ".opus" }
+".mp3" = { converter = "audio", output_ext = ".opus" }
+".png" = { converter = "image", output_ext = ".jpg" }
+".jpg" = { converter = "image" }
