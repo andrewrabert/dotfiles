@@ -145,8 +145,11 @@ fn expected_packages(hostname) {
             "blender",
             "fastflowlm",
             "fprintd",
+            "gimp",
             "lemonade-server",
+            "rawtherapee",
             "rust-blender-mcp",
+            "thunderbird",
         ];
     }
     if hostname in ["mars", "phobos"] {
@@ -171,7 +174,6 @@ fn expected_packages(hostname) {
             "ghidra",
             "ghostty",
             "gifski",
-            "gimp",
             "google-chrome",
             "gparted",
             "kcolorchooser",
@@ -199,14 +201,12 @@ fn expected_packages(hostname) {
             "powertop",
             "print-manager",
             "radeontop",
-            "rawtherapee",
             "realtime-privileges",
             "rife-ncnn-vulkan-bin",
             "rocm-hip-sdk",
             "rocm-opencl-runtime",
             "rz-ghidra",
             "spectacle",
-            "thunderbird",
             "typst",
             "udiskie",
             "upx",
@@ -228,9 +228,6 @@ fn expected_packages(hostname) {
     }
     if hostname in ["lounge-htpc", "mars", "phobos"] {
         packages += ["plymouth", "plymouth-kcm"];
-    }
-    if hostname == "mars" {
-        packages.push("digikam");
     }
     if hostname in ["lounge-htpc", "phobos", "sol"] {
         packages += ["linux-lts", "linux-lts-headers"];
