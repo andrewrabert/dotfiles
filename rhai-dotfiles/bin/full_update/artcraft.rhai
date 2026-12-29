@@ -10,7 +10,12 @@ private fn expected_flatpaks(hostname) {
     }
 }
 
-private fn expected_appimages(hostname) { [] }
+private fn expected_appimages(hostname) {
+    switch hostname {
+        "phobos" => ["loopcraft"],
+        _ => [],
+    }
+}
 
 fn prepare(repo, args) {
     let matches = cli::command("25-artcraft")
