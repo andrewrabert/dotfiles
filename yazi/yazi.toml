@@ -36,7 +36,7 @@ preloaders = []
 previewers = [
 	{ url = "*/", run = "folder" },
 #    { mime = "image/*", run = "image-preview" },
-    { url = "*", run = 'piper -- preview "$1"' },
+    { url = "*", run = 'piper -- preview --color always "$1"' },
 ]
 #prepend_previewers = [
 #    { mime = "audio/*", run = "audio-preview" },
