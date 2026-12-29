@@ -11,7 +11,7 @@ fn prepare(repo, args) {
 
 fn run(plan) {
     for install_type in ["--user", "--system"] {
-        print(`flatpak: ${install_type}`);
+        log::info(`flatpak: ${install_type}`);
         for arguments in [
             ["remote-add", install_type, "--if-not-exists", "flathub", flathub_url()],
             ["update", install_type, "--assumeyes"],

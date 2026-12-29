@@ -22,6 +22,6 @@ fn run(repo) {
     process::command("sol-docker", ["pull"]).run();
     process::command("sol-repotool", ["update"]).run();
 
-    print(":: Generating NVIDIA CDI spec");
+    log::info(":: Generating NVIDIA CDI spec");
     process::command("sudo", ["nvidia-ctk", "cdi", "generate", "--output=/etc/cdi/nvidia.yaml"]).run();
 }

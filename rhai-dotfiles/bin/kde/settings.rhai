@@ -112,7 +112,7 @@ fn warn_if_logout_needed() {
         files::write(pid_file, current_pid);
     }
     if current_pid == stored_pid || stored_pid == "" {
-        print("WARNING: Logout required to load updated shortcuts.");
+        log::warn("Logout required to load updated shortcuts.");
     }
 }
 

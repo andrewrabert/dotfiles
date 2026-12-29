@@ -194,9 +194,7 @@ fn set_rules(titlebar, mode) {
             existing.sort();
             wanted.sort();
             if existing != wanted {
-                print(`Warning: Rule for ${window.wmclass} has different keys. Skipping update.`);
-                print(`  Existing keys: ${existing}`);
-                print(`  New keys: ${wanted}`);
+                log::warn(`Rule for ${window.wmclass} has different keys, so it is not updated: it has ${existing}, not ${wanted}`);
                 names.push(name);
                 continue;
             }
@@ -290,7 +288,7 @@ fn run(repo) {
         for scheme in directory::glob(path::join(schemes, pattern)) {
             if !(scheme in wanted) {
                 files::delete(scheme);
-                print(`Removed ${scheme}`);
+                log::info(`Removed ${scheme}`);
                 schemes_changed = true;
             }
         }

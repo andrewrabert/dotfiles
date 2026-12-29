@@ -80,7 +80,7 @@ fn run(plan) {
         changed += 1;
     }
     if changed > 0 {
-        print(`updated ${changed} krita desktop files`);
+        log::info(`updated ${changed} krita desktop files`);
         process::command("update-desktop-database", []).run();
     }
 }

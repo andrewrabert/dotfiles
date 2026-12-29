@@ -27,7 +27,7 @@ fn run(plan) {
 
     let source = path::join(repo, "ghostty");
     if fs::realpath(target) != source {
-        print("Linking configuration ...");
+        log::info("Linking configuration ...");
         fs::link(target, source);
     }
     let config_local = path::join(source, "config-local");

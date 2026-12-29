@@ -17,7 +17,7 @@ fn run(plan) {
 
     let source = path::join(repo, "ruff");
     if fs::realpath(target) != source {
-        print("Linking configuration ...");
+        log::info("Linking configuration ...");
         fs::link(target, source);
     }
 }

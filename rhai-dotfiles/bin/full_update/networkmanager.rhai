@@ -21,7 +21,7 @@ fn run(plan) {
             .allow_failure()
             .run();
         if compared.exit_code != 0 {
-            print(`Syncing ${target}`);
+            log::info(`Syncing ${target}`);
             process::command("sudo", ["mkdir", "-p", target_dir()]).run();
             process::command("sudo", ["cp", source, target]).run();
         }

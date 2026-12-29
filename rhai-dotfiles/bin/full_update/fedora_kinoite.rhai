@@ -39,7 +39,7 @@ fn run(plan) {
     let latest = latest_version();
     if current < latest {
         if rebase {
-            print(`Rebasing from Fedora ${current} to ${latest}`);
+            log::info(`Rebasing from Fedora ${current} to ${latest}`);
             process::command("sudo", ["rpm-ostree", "rebase", `fedora:fedora/${latest}/x86_64/kinoite`]).run();
             return;
         }

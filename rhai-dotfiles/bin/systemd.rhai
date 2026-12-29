@@ -17,6 +17,6 @@ fn enable_now(unit) {
     if is_enabled(unit) {
         return;
     }
-    print(`Enabling unit ${unit}`);
+    log::info(`Enabling unit ${unit}`);
     process::command("sudo", ["systemctl", "--system", "enable", "--now", "--", unit]).run();
 }

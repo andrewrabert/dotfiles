@@ -16,7 +16,7 @@ fn run(plan) {
     let force = plan.force;
 
     if force {
-        print("Updating pi coding agent...");
+        log::info("Updating pi coding agent...");
         process::command("npm", ["install", "-g", "--ignore-scripts", "@earendil-works/pi-coding-agent"]).run();
     }
     if process::find("pi") != () {

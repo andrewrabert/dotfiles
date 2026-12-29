@@ -26,7 +26,7 @@ fn run(plan) {
 
     for wanted in synced {
         if path::kind(wanted.stignore) == () || files::read(wanted.stignore) != wanted.contents {
-            print(`Writing ${wanted.stignore}`);
+            log::info(`Writing ${wanted.stignore}`);
             files::write(wanted.stignore, wanted.contents);
         }
     }

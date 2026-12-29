@@ -5,12 +5,12 @@ import "fs" as fs;
 private fn uv_url() { "https://astral.sh/uv/install.sh" }
 
 fn install_uv_sh() {
-    print(`Installing uv from ${uv_url()}`);
+    log::info(`Installing uv from ${uv_url()}`);
     let scratch = temp::file();
     process::command("curl", ["-LsSf", "-o", scratch.path, uv_url()]).run();
     files::set_mode(scratch.path, 0o755);
     process::command(scratch.path, []).env("INSTALLER_NO_MODIFY_PATH", "1").run();
-    print("Successfully installed uv");
+    log::info("Successfully installed uv");
     let directories = env::get("PATH") ?? "";
     env::set("PATH", `${fs::local_bin()}:${directories}`);
 }
@@ -32,19 +32,19 @@ fn run(plan) {
 
     if process::find("uv") == () {
         if !uv_sh && process::find("pacman") != () {
-            print("Installing uv via pacman");
+            log::info("Installing uv via pacman");
             process::command("sudo", ["pacman", "-S", "--needed", "--noconfirm", "uv"]).run();
         } else if !uv_sh && process::find("brew") != () {
-            print("Installing uv via brew");
+            log::info("Installing uv via brew");
             process::command("brew", ["install", "--no-ask", "uv"]).run();
         } else {
             install_uv_sh();
         }
     }
 
-    print("Upgrading all uv tool installs...");
+    log::info("Upgrading all uv tool installs...");
     process::command("uv", ["tool", "upgrade", "--all"]).run();
 
-    print("Updating uv PEP 723 scripts in dotfiles...");
+    log::info("Updating uv PEP 723 scripts in dotfiles...");
     process::command("uv-update-all", [fs::dotfiles_local_bin()]).allow_failure().run();
 }

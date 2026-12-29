@@ -18,7 +18,7 @@ fn run(repo) {
         let target = path::join(home, config.name);
         let source = path::join(repo, config.source);
         if fs::realpath(target) != source {
-            print("Linking configuration ...");
+            log::info("Linking configuration ...");
             fs::link(target, source);
         }
     }
@@ -27,7 +27,7 @@ fn run(repo) {
     process::command("sv-enable", ["sshd"]).run();
 
     if path::kind(sshd_config()) != () {
-        print("Linking sshd configuration ...");
+        log::info("Linking sshd configuration ...");
         files::write(sshd_config(), sshd_config_text());
     }
 

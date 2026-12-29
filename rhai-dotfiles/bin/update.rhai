@@ -107,7 +107,7 @@ fn is_read_only_root() {
 fn list_steps(skip) {
     for step in all_steps(resolve_host()) {
         if !skip.some(|skipped| skipped.is_match(step.path)) {
-            print(step.path);
+            stdout.writeln(step.path);
         }
     }
 }

@@ -54,7 +54,7 @@ fn update_aur(aur) {
     warn(`⚠️  ${outdated.len()} AUR package(s) have updates available:`);
     outdated.sort();
     for outdated_package in outdated {
-        print(outdated_package);
+        stdout.writeln(outdated_package);
     }
     warn("Run with --aur flag to update them.");
 }

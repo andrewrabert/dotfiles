@@ -22,7 +22,7 @@ fn ensure(app, name, url) {
     let kept = path::join(fs::appimages(), app);
     let appimage = path::join(kept, name);
     if path::kind(appimage) == () {
-        print(`Installing AppImage ${name}`);
+        log::info(`Installing AppImage ${name}`);
         let download = temp::directory();
         let downloaded = path::join(download.path, name);
         process::command("curl", ["--fail", "--silent", "--show-error", "--location", "--output", downloaded, url]).run();
