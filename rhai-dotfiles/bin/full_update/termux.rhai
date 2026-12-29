@@ -6,7 +6,11 @@ import "log" as log;
 private fn sshd_config() { "/data/data/com.termux/files/usr/etc/ssh/sshd_config" }
 private fn sshd_config_text() { "PrintMotd no\nPasswordAuthentication no\nSubsystem sftp /data/data/com.termux/files/usr/libexec/sftp-server\n" }
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Set up Termux")
+}
+
+fn prepare(repo, matches) {
     if process::find("termux-info") == () {
         return;
     }

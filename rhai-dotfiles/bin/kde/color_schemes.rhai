@@ -253,7 +253,11 @@ fn sync_rules(path, titlebars, mode) {
     if write_if_changed(path, kde_format().text(rules)) { managed.len() } else { () }
 }
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Give the titlebars of some applications the colors of their windows")
+}
+
+fn prepare(repo, matches) {
     if process::find("plasmashell") == () {
         return;
     }

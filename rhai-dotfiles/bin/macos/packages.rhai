@@ -52,7 +52,11 @@ private fn expected_packages() {
 ]
 }
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Install expected homebrew packages")
+}
+
+fn prepare(repo, matches) {
     if host::os() != "macos" {
         return;
     }

@@ -10,7 +10,11 @@ fn installed_packages() {
     process::command("pacman", ["-Qq"]).allow_failure().capture().stdout_lines()
 }
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Update PiKVM's packages, keeping each installed one in the cache")
+}
+
+fn prepare(repo, matches) {
     if env::get("HOST_DOTFILES") != "pikvm" {
         return;
     }

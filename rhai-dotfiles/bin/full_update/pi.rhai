@@ -2,11 +2,13 @@
 
 import "log" as log;
 
-fn prepare(repo, args) {
-    let matches = cli::command("60-pi")
+fn command(name) {
+    cli::command(name)
         .about("Update the pi coding agent")
         .arg(cli::arg("force").long("force").short('f').help("Install or update it with npm").action(cli::SET_TRUE))
-        .try_get_matches_from(args);
+}
+
+fn prepare(repo, matches) {
     let force = matches.get_flag("force");
     if !force && process::find("pi") == () {
         return;

@@ -1,6 +1,10 @@
 //! Update macOS's packages.
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Update macOS's packages")
+}
+
+fn prepare(repo, matches) {
     if host::os() != "macos" {
         return;
     }

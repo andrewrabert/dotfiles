@@ -59,11 +59,13 @@ fn update_aur(aur) {
     warn("Run with --aur flag to update them.");
 }
 
-fn prepare(repo, args) {
-    let matches = cli::command("10-arch-linux")
+fn command(name) {
+    cli::command(name)
         .about("Update Arch Linux's packages")
         .arg(cli::arg("aur").long("aur").help("Also update the packages from the AUR").action(cli::SET_TRUE))
-        .try_get_matches_from(args);
+}
+
+fn prepare(repo, matches) {
     if process::find("pacman") == () {
         return;
     }

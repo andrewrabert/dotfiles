@@ -2,7 +2,11 @@
 
 import "machine" as machine;
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Install the bedroom TV's player")
+}
+
+fn prepare(repo, matches) {
     if machine::name() != "bedroom-tv" {
         return;
     }

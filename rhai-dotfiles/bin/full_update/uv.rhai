@@ -16,12 +16,14 @@ fn install_uv_sh() {
     env::set("PATH", `${fs::local_bin()}:${directories}`);
 }
 
-fn prepare(repo, args) {
-    let matches = cli::command("35-uv")
+fn command(name) {
+    cli::command(name)
         .about("Update uv's tools")
         .arg(cli::arg("force").long("force").short('f').help("Force installation").action(cli::SET_TRUE))
         .arg(cli::arg("uv-sh").long("uv-sh").help("Install uv via astral.sh even if pacman or brew is present").action(cli::SET_TRUE))
-        .try_get_matches_from(args);
+}
+
+fn prepare(repo, matches) {
     if !matches.get_flag("force") && process::find("uv") == () {
         return;
     }

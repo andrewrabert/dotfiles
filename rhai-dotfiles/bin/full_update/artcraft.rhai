@@ -17,11 +17,13 @@ private fn expected_appimages(hostname) {
     }
 }
 
-fn prepare(repo, args) {
-    let matches = cli::command("25-artcraft")
+fn command(name) {
+    cli::command(name)
         .about("Install the ArtCraft apps this machine should have")
         .subcommand(cli::command("connect-agents").about("Let AI agents connect to the open PhotoCraft"))
-        .try_get_matches_from(args);
+}
+
+fn prepare(repo, matches) {
     if matches.subcommand() != () {
         return #{ connect_agents: true };
     }

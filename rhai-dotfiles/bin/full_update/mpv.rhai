@@ -3,7 +3,11 @@
 import "fs" as fs;
 import "log" as log;
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Link the mpv configuration")
+}
+
+fn prepare(repo, matches) {
     let target = path::join(path::home(), ".config/mpv");
     if process::find("mpv") == () {
         fs::delete(target);

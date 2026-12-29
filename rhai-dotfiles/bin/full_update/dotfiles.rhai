@@ -84,14 +84,16 @@ fn update_zsh_completions() {
     zsh::reload_completions();
 }
 
-fn prepare(repo, args) {
-    let matches = cli::command("00-dotfiles")
+fn command(name) {
+    cli::command(name)
         .about("Update the dotfiles repos")
         .arg(cli::arg("no-pull").long("no-pull").help("Leave the repos as they are").action(cli::SET_TRUE))
         .arg(cli::arg("no-push").long("no-push").help("Disable git push").action(cli::SET_TRUE))
         .arg(cli::arg("system").long("system").help("Also install system files").action(cli::SET_TRUE))
         .arg(cli::arg("verbose").long("verbose").short('v').help("Also name the system files that are up to date").action(cli::SET_TRUE))
-        .try_get_matches_from(args);
+}
+
+fn prepare(repo, matches) {
     let hostname = env::get("HOST_DOTFILES") ?? "";
     if hostname == "" {
         throw "HOST_DOTFILES is not set";

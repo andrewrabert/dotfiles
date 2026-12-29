@@ -1,7 +1,9 @@
 //! The public repo's updates.
 //!
-//! An update is a module with two functions:
-//! - prepare(repo, args): () when the update is not for this machine, or else the plan of what it will do
+//! An update is a module with three functions:
+//! - command(name): the update's command line under that name, with the flags it alone takes
+//! - prepare(repo, matches): () when the update is not for this machine, or else the plan of what it will do
+//!   with the flags it was given
 //! - run(plan): carries out the plan
 
 import "fs" as fs;

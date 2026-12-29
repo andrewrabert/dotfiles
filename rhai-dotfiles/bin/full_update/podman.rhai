@@ -2,7 +2,11 @@
 
 import "fs" as fs;
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Link podman's registries")
+}
+
+fn prepare(repo, matches) {
     if process::find("podman") == () {
         return;
     }

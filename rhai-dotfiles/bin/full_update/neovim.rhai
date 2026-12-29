@@ -2,7 +2,11 @@
 
 import "fs" as fs;
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Link the neovim configuration, and sync its plugins")
+}
+
+fn prepare(repo, matches) {
     let home = path::home();
     let target = path::join(home, ".config/nvim");
     if process::find("nvim") == () {

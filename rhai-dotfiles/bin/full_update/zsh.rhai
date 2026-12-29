@@ -4,7 +4,11 @@ import "fs" as fs;
 import "machine" as machine;
 import "zsh" as zsh;
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Link the zsh configuration")
+}
+
+fn prepare(repo, matches) {
     let home = path::home();
     if process::find("zsh") == () {
         for name in [".zshenv", ".zshrc", ".zlogin"] {

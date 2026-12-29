@@ -4,7 +4,11 @@ import "fs" as fs;
 import "log" as log;
 import "machine" as machine;
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Update sol's services")
+}
+
+fn prepare(repo, matches) {
     if machine::name() != "sol" {
         return;
     }

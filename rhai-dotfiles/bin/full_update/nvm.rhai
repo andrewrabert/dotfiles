@@ -9,11 +9,13 @@ NVM_SYMLINK_CURRENT=true nvm use node
 `
 }
 
-fn prepare(repo, args) {
-    let matches = cli::command("30-nvm")
+fn command(name) {
+    cli::command(name)
         .about("Update nvm and node")
         .arg(cli::arg("force").long("force").short('f').help("Force installation").action(cli::SET_TRUE))
-        .try_get_matches_from(args);
+}
+
+fn prepare(repo, matches) {
     let data = env::get("XDG_DATA_DIR") ?? path::join(path::home(), ".local/share");
     let install_dir = path::join(data, "nvm");
     if !matches.get_flag("force") && path::kind(install_dir) == () {

@@ -3,7 +3,11 @@
 import "fs" as fs;
 import "log" as log;
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Link the tmux configuration")
+}
+
+fn prepare(repo, matches) {
     let target = path::join(path::home(), ".tmux.conf");
     if process::find("tmux") == () {
         fs::delete(target);

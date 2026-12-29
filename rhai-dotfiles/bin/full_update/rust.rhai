@@ -26,12 +26,14 @@ fn has_installed(arguments, prefix) {
     listed.stdout_lines().some(|line| line.starts_with(prefix))
 }
 
-fn prepare(repo, args) {
-    let matches = cli::command("30-rust")
+fn command(name) {
+    cli::command(name)
         .about("Update the Rust toolchains")
         .arg(cli::arg("force").long("force").short('f').help("Force installation").action(cli::SET_TRUE))
         .arg(cli::arg("rustup-sh").long("rustup-sh").help("Install rustup via sh.rustup.rs even if pacman is present").action(cli::SET_TRUE))
-        .try_get_matches_from(args);
+}
+
+fn prepare(repo, matches) {
     if !matches.get_flag("force") && process::find("rustup") == () {
         return;
     }

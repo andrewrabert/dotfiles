@@ -715,7 +715,11 @@ fn install_efi_shell() {
     }
 }
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("What an Arch Linux machine is expected to have")
+}
+
+fn prepare(repo, matches) {
     if path::kind("/etc/arch-release") == () {
         return;
     }

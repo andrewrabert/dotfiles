@@ -1,6 +1,10 @@
 //! Build git-sync's cache.
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Build git-sync's cache")
+}
+
+fn prepare(repo, matches) {
     if process::find("git-sync") == () {
         return;
     }

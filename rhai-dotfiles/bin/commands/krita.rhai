@@ -37,7 +37,11 @@ fn inject_nosplash(content) {
     injected
 }
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Launch krita without its splash screen")
+}
+
+fn prepare(repo, matches) {
     let sources = [];
     if process::find("flatpak") != () {
         for exports in [

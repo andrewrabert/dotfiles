@@ -30,7 +30,11 @@ fn cpu_count() {
     if counted.exit_code == 0 { text::trimmed(counted.stdout) } else { "4" }
 }
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Build cjpegli from source")
+}
+
+fn prepare(repo, matches) {
     if host::os() != "macos" {
         return;
     }

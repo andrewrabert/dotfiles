@@ -9,7 +9,11 @@ private fn stignore_include() {
 ]
 }
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Have each synced folder ignore what the ignore file synced inside it says")
+}
+
+fn prepare(repo, matches) {
     let synced = [];
     for ignored in stignore_include() {
         let folder = path::join(path::home(), ignored.folder);

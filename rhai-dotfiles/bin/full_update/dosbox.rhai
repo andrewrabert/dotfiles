@@ -3,7 +3,11 @@
 import "fs" as fs;
 import "log" as log;
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Link the dosbox configuration")
+}
+
+fn prepare(repo, matches) {
     let target = path::join(path::home(), ".config/dosbox");
     if process::find("dosbox") == () {
         fs::delete(target);

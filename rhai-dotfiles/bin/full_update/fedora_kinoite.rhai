@@ -2,11 +2,13 @@
 
 import "log" as log;
 
-fn prepare(repo, args) {
-    let matches = cli::command("10-fedora-kinoite")
+fn command(name) {
+    cli::command(name)
         .about("Upgrade Fedora Kinoite")
         .arg(cli::arg("rebase").long("rebase").help("Rebase to newest Fedora version if available").action(cli::SET_TRUE))
-        .try_get_matches_from(args);
+}
+
+fn prepare(repo, matches) {
     if process::find("rpm-ostree") == () {
         return;
     }

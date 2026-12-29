@@ -3,7 +3,11 @@
 import "fs" as fs;
 import "log" as log;
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Link the ghostty configuration")
+}
+
+fn prepare(repo, matches) {
     let on_macos = host::os() == "macos";
     let target = path::join(
         path::home(),

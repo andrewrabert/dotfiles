@@ -3,7 +3,11 @@
 import "fs" as fs;
 import "log" as log;
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Link the pipewire configuration")
+}
+
+fn prepare(repo, matches) {
     let target = path::join(path::home(), ".config/pipewire");
     if process::find("pipewire") == () {
         fs::delete(target);

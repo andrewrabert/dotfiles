@@ -2,7 +2,11 @@
 
 import "fs" as fs;
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Remove the symlinks in ~/.local/bin that lead nowhere")
+}
+
+fn prepare(repo, matches) {
     #{}
 }
 

@@ -4,7 +4,11 @@ import "fs" as fs;
 
 private fn repos() { ["tinted-shell"] }
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Update the base16 shell themes")
+}
+
+fn prepare(repo, matches) {
     #{}
 }
 

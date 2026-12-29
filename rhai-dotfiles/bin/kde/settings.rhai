@@ -162,7 +162,11 @@ fn configure_kde(hostname, dotfiles) {
     }
 }
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Configure KDE Plasma")
+}
+
+fn prepare(repo, matches) {
     if process::find("plasmashell") == () {
         return;
     }

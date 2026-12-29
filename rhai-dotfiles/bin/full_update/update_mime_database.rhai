@@ -2,7 +2,11 @@
 
 import "fs" as fs;
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Link the MIME types and the apps that open them")
+}
+
+fn prepare(repo, matches) {
     let home = path::home();
     let mimeapps = path::join(home, ".config/mimeapps.list");
     let mime_dir = path::join(home, ".local/share/mime");

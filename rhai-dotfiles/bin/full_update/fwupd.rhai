@@ -1,6 +1,10 @@
 //! List the firmware updates.
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("List the firmware updates")
+}
+
+fn prepare(repo, matches) {
     if process::find("fwupdmgr") == () {
         return;
     }

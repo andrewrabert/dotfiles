@@ -1,6 +1,10 @@
 //! Install ty on Termux.
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Install ty on Termux")
+}
+
+fn prepare(repo, matches) {
     // hostname is not set to anything useful
     if process::find("termux-info") == () {
         return;

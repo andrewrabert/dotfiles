@@ -4,7 +4,11 @@ import "log" as log;
 
 private fn target_dir() { "/etc/NetworkManager/dispatcher.d" }
 
-fn prepare(repo, args) {
+fn command(name) {
+    cli::command(name).about("Install the NetworkManager dispatcher scripts")
+}
+
+fn prepare(repo, matches) {
     if process::find("nmcli") == () {
         return;
     }
