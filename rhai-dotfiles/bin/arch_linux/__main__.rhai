@@ -170,7 +170,6 @@ fn expected_packages(hostname) {
             "gimp",
             "google-chrome",
             "gparted",
-            "inkscape",
             "kcolorchooser",
             "kdeconnect",
             "kid3",
