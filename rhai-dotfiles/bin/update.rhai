@@ -41,27 +41,25 @@ fn setup_environment(hostname) {
 /// Each repo's updates: public first, then each extra repo by name.
 fn all_updates() {
     let public_repo = core::updates();
-    let repos = [#{ source: "public", repo: public_repo.repo, updates: public_repo.updates }];
+    let repos = [#{ prefix: "", repo: public_repo.repo, updates: public_repo.updates }];
     for extra in extras::roots() {
         let found = extras::updates(extra);
-        repos.push(#{ source: extra.name, repo: found.repo, updates: found.updates });
+        repos.push(#{ prefix: `${extra.name}/`, repo: found.repo, updates: found.updates });
     }
     repos
 }
 
-/// Every update of every repo, in the order they run; a name is one update's alone, whichever repo has it.
+/// Every update of every repo, in the order they run.
+///
+/// An update of the public repo goes by its name alone, such as "60-pi"; one of an extra repo by that
+/// repo's name and its own, such as "private/60-pi".
 fn every_step() {
     let steps = [];
-    let sources = #{};
     for repo in all_updates() {
         let names = repo.updates.keys();
         names.sort();
         for name in names {
-            if name in sources {
-                throw `${name} is an update of both ${sources[name]} and ${repo.source}`;
-            }
-            sources[name] = repo.source;
-            steps.push(#{ path: `${repo.source}/${name}`, name: name, repo: repo.repo, update_module: repo.updates[name] });
+            steps.push(#{ name: `${repo.prefix}${name}`, repo: repo.repo, update_module: repo.updates[name] });
         }
     }
     steps
@@ -92,13 +90,13 @@ fn run_step(step, matches) {
     if plan == () {
         return;
     }
-    announce(`Running ${step.path} ...`);
+    announce(`Running ${step.name} ...`);
     update::run(plan);
 }
 
 /// The flags an update gets when no one named it: system files too, when every update runs.
 fn unnamed_flags(step, hostname, pattern) {
-    if pattern == () && step.path == "public/00-dotfiles" && hostname != pikvm() {
+    if pattern == () && step.name == "00-dotfiles" && hostname != pikvm() {
         ["--system"]
     } else {
         []
@@ -108,8 +106,8 @@ fn unnamed_flags(step, hostname, pattern) {
 /// Runs the steps: the named one with the flags it was given, the others with those of an unnamed update.
 fn run_steps(steps, hostname, skip, pattern, named) {
     for step in steps {
-        if skip.some(|skipped| skipped.is_match(step.path)) {
-            announce(`Skipping ${step.path}`);
+        if skip.some(|skipped| skipped.is_match(step.name)) {
+            announce(`Skipping ${step.name}`);
             continue;
         }
         let matches = if named != () {
@@ -131,21 +129,21 @@ fn is_read_only_root() {
     false
 }
 
-/// The path of each update that would run, in order.
-fn step_paths(skip) {
+/// The name of each update that would run, in order.
+fn step_names(skip) {
     all_steps(resolve_host())
-        .map(|step| step.path)
-        .filter(|path| !skip.some(|skipped| skipped.is_match(path)))
+        .map(|step| step.name)
+        .filter(|name| !skip.some(|skipped| skipped.is_match(name)))
 }
 
-/// Print the path of each update that would run, in order.
+/// Print the name of each update that would run, in order.
 fn list_steps(skip) {
-    for path in step_paths(skip) {
-        stdout.writeln(path);
+    for name in step_names(skip) {
+        stdout.writeln(name);
     }
 }
 
-/// Runs every update, those whose path matches the pattern, or the named one: [name, the flags it was given].
+/// Runs every update, those whose name matches the pattern, or the named one: [name, the flags it was given].
 fn main(skip, pattern, named) {
     let hostname = resolve_host();
     setup_environment(hostname);
@@ -157,7 +155,7 @@ fn main(skip, pattern, named) {
         }
     } else if pattern != () {
         let wanted = regex::compile(pattern);
-        steps = steps.filter(|step| wanted.is_match(step.path));
+        steps = steps.filter(|step| wanted.is_match(step.name));
         if steps.is_empty() {
             throw `no update step matches ${pattern}`;
         }

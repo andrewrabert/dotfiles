@@ -40,16 +40,16 @@ fn update_declaration() {
         .arg(cli::arg("skip")
             .long("skip")
             .value_name("REGEX")
-            .help("Skip updates whose path matches, e.g. '^private/'")
+            .help("Skip updates whose name matches, e.g. '^private/'")
             .action(cli::APPEND))
         .arg(cli::arg("list")
             .long("list")
             .short('l')
-            .help("List the path of each update that would run, in order")
+            .help("List the name of each update that would run, in order")
             .action(cli::SET_TRUE))
         .arg(cli::arg("pattern")
             .value_name("PATTERN")
-            .help("Run only updates whose path matches this regex, e.g. '^public/60-'"));
+            .help("Run only updates whose name matches this regex, e.g. '^60-'"));
     for named in update::commands() {
         declaration = declaration.subcommand(named);
     }
