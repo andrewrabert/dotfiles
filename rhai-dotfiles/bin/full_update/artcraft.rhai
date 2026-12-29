@@ -37,6 +37,9 @@ fn run(plan) {
     if !plan.flatpaks.is_empty() {
         artcraft::ensure_flatpaks(plan.flatpaks);
     }
+    if "cadcraft" in plan.flatpaks {
+        artcraft::ensure_agents_can_connect_to_cadcraft();
+    }
     if !plan.appimages.is_empty() {
         artcraft::ensure_appimages(plan.appimages);
     }

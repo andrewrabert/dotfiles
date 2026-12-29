@@ -51,6 +51,22 @@ fn install(remote, app) {
     process::command("flatpak", ["install", "-y", "--user", remote, app]).run();
 }
 
+/// What an environment variable of the app is overridden to, or () when it is not.
+fn overridden_environment(app, name) {
+    let shown = process::command("flatpak", ["override", "--user", "--show", app]).capture();
+    let assignment = `${name}=`;
+    for line in shown.stdout_lines() {
+        if line.starts_with(assignment) {
+            return line.sub_string(assignment.len());
+        }
+    }
+    ()
+}
+
+fn override_environment(app, name, value) {
+    process::command("flatpak", ["override", "--user", app, `--env=${name}=${value}`]).run();
+}
+
 fn override_filesystem(app, path) {
     process::command("flatpak", ["override", "--user", app, `--filesystem=${path}`]).run();
 }

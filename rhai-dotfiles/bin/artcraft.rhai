@@ -28,6 +28,17 @@ fn ensure_flatpaks(apps) {
     }
 }
 
+/// Have the CADCraft flatpak let AI agents connect, over MCP, whenever it is open.
+fn ensure_agents_can_connect_to_cadcraft() {
+    let cadcraft = flatpak_id("cadcraft");
+    let port = "7979";
+    if flatpak::overridden_environment(cadcraft, "CADCRAFT_CONTROL_PORT") == port {
+        return;
+    }
+    log::log(log::INFO, `Letting agents connect to CADCraft on port ${port} from the next time it opens`);
+    flatpak::override_environment(cadcraft, "CADCRAFT_CONTROL_PORT", port);
+}
+
 /// Let AI agents connect to the open PhotoCraft flatpak, on the port chosen in its preferences.
 ///
 /// PhotoCraft 0.24.6 has the setting, but nothing in its preferences window to change it.
