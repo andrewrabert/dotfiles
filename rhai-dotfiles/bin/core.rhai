@@ -45,6 +45,7 @@ fn updates() {
             "65-kde-color-schemes": "kde/color_schemes",
             "70-ruff-config": "full_update/ruff_config",
             "99-arch-linux": "arch_linux/__main__",
+            "99-blender-mcp": "full_update/blender_mcp",
             "99-host-bedroom-tv": "full_update/host_bedroom_tv",
             "99-host-sol": "full_update/host_sol",
             "99-host-termux": "full_update/host_termux",
