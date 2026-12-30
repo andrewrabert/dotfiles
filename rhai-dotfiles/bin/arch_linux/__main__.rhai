@@ -401,7 +401,6 @@ fn expected_package_dependencies(hostname) {
         ],
         "python": [
             "python-setuptools",
-            "python-pip",
             "sqlite",
             "xz",
             "tk",
